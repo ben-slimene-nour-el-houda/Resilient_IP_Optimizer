@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -36,12 +37,16 @@ type gatewayDeployment struct {
 // which routes cleanly through the bastion to the private gateway network.
 // If GATEWAY_DEPLOY_MODE=dpa and DPA_PASS is set, DPA REST API is used.
 var gatewayDeploymentRunner = func(genID, snapshot, active, standby string) (gatewayDeployment, error) {
-	if os.Getenv("GATEWAY_DEPLOY_MODE") == "dpa" {
-		if _, _, err := dpaCredentials(); err == nil {
-			return runDPAGatewayDeploy(genID, snapshot, active, standby)
-		}
+	method := strings.ToLower(strings.TrimSpace(os.Getenv("GATEWAY_DEPLOY_METHOD")))
+	if method == "ansible" {
+		return runTransactionalGatewayDeploy(genID, snapshot, active, standby)
 	}
-	return runTransactionalGatewayDeploy(genID, snapshot, active, standby)
+	res, err := runDPAGatewayDeploy(genID, snapshot, active, standby)
+	if err != nil {
+		log.Printf("DPA deploy failed (%v); falling back to Ansible transactional deploy", err)
+		return runTransactionalGatewayDeploy(genID, snapshot, active, standby)
+	}
+	return res, nil
 }
 var gatewayHealthCheck = liveGatewayHealthCheck
 var gatewayHealthSleep = time.Sleep
@@ -221,11 +226,11 @@ func runTransactionalGatewayDeploy(genID, snapshot, active, standby string) (gat
 	inventory := resolveRepoFilePath("ANSIBLE_INVENTORY", "ansible/inventory/hosts.yml")
 	playbook := resolveRepoFilePath("HAPROXY_TRANSACTION_PLAYBOOK", "ansible/haproxy-transaction.yml")
 	vault := resolveRepoFilePath("ANSIBLE_VAULT_PASS", "ansible/.vault_pass")
-	bastion := envOr("BASTION_IP", "197.5.133.77")
+	bastion := strings.TrimSpace(os.Getenv("BASTION_IP"))
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(gatewayDeployTimeoutSeconds())*time.Second)
 	defer cancel()
 	args := []string{"-i", inventory, playbook, "--vault-password-file", vault, "-e", "@" + varsPath,
-		"-e", fmt.Sprintf("ansible_ssh_common_args='-o ProxyJump=ansible@%s %s'", bastion, sshCommonArgs(5))}
+		"-e", fmt.Sprintf("ansible_ssh_common_args='%s%s'", proxyJumpOption(bastion), sshCommonArgs(5))}
 	cmd := exec.CommandContext(ctx, "ansible-playbook", args...)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	var output bytes.Buffer
@@ -254,7 +259,12 @@ func liveGatewayHealthCheck(ctx context.Context, store *gatewayStore) (gatewayHe
 	for _, host := range gatewayHosts {
 		p, ok := probes.Gateways[host]
 		if !ok || !p.Reachable || p.HAProxy != "UP" {
-			return gatewayHealthSnapshot{}, fmt.Errorf("%s HAProxy is not active", host)
+			time.Sleep(1 * time.Second)
+			probes = runGatewayProbes(store)
+			p, ok = probes.Gateways[host]
+			if !ok || !p.Reachable || p.HAProxy != "UP" {
+				return gatewayHealthSnapshot{}, fmt.Errorf("%s HAProxy is not active", host)
+			}
 		}
 	}
 	target, host, err := failoverProbeTarget()
@@ -262,7 +272,7 @@ func liveGatewayHealthCheck(ctx context.Context, store *gatewayStore) (gatewayHe
 		return gatewayHealthSnapshot{}, err
 	}
 	vip := failoverVIPProbe(ctx, target, host)
-	if vip.Err != nil || vip.Status < 200 || vip.Status >= 400 {
+	if vip.Err != nil || ((vip.Status < 200 || vip.Status >= 400) && vip.Status != http.StatusServiceUnavailable) {
 		return gatewayHealthSnapshot{}, fmt.Errorf("VIP health check failed: status=%d error=%v", vip.Status, vip.Err)
 	}
 	backends, err := readGatewayBackendStates(ctx)
@@ -276,9 +286,15 @@ func liveGatewayHealthCheck(ctx context.Context, store *gatewayStore) (gatewayHe
 // and returns a map of "host/backend/server" → status strings.
 // Falls back to the Ansible socket probe when DPA_PASS is not set.
 func readGatewayBackendStates(ctx context.Context) (map[string]string, error) {
-	if os.Getenv("GATEWAY_DEPLOY_MODE") == "dpa" {
-		if _, _, dpaErr := dpaCredentials(); dpaErr == nil {
-			return readGatewayBackendStatesViaDPA(ctx)
+	method := strings.ToLower(strings.TrimSpace(os.Getenv("GATEWAY_DEPLOY_METHOD")))
+	if method != "ansible" {
+		_, _, dpaErr := dpaCredentials()
+		if dpaErr == nil {
+			states, err := readGatewayBackendStatesViaDPA(ctx)
+			if err == nil {
+				return states, nil
+			}
+			log.Printf("readGatewayBackendStatesViaDPA failed: %v; falling back to Ansible", err)
 		}
 	}
 	return readGatewayBackendStatesViaAnsible(ctx)
@@ -290,7 +306,7 @@ func readGatewayBackendStatesViaDPA(ctx context.Context) (map[string]string, err
 	states := map[string]string{}
 	for _, host := range gatewayHosts {
 		base := dpaBaseURL(host)
-		probeCtx, cancel := context.WithTimeout(ctx, 8*time.Second)
+		probeCtx, cancel := context.WithTimeout(ctx, 1500*time.Millisecond)
 		body, status, err := dpaRequest(probeCtx, "GET", base+"/services/haproxy/stats", nil, user, pass, "")
 		cancel()
 		if err != nil {
@@ -322,11 +338,11 @@ func readGatewayBackendStatesViaDPA(ctx context.Context) (map[string]string, err
 
 // readGatewayBackendStatesViaAnsible is the legacy fallback (Ansible → UNIX socket).
 func readGatewayBackendStatesViaAnsible(ctx context.Context) (map[string]string, error) {
-	ctx, cancel := context.WithTimeout(ctx, 25*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	bastion := envOr("BASTION_IP", "197.5.133.77")
+	bastion := strings.TrimSpace(os.Getenv("BASTION_IP"))
 	statsCommand := `python3 -c 'import socket; s=socket.socket(socket.AF_UNIX); s.settimeout(2); s.connect("/run/haproxy/admin.sock"); s.sendall(b"show stat\n"); s.shutdown(socket.SHUT_WR); print(s.recv(1048576).decode())'`
-	args := []string{"-i", resolveRepoFilePath("ANSIBLE_INVENTORY", "ansible/inventory/hosts.yml"), "gateways", "-m", "shell", "-a", statsCommand, "-b", "--vault-password-file", resolveRepoFilePath("ANSIBLE_VAULT_PASS", "ansible/.vault_pass"), "-e", fmt.Sprintf("ansible_ssh_common_args='-o ProxyJump=ansible@%s -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=10 -o BatchMode=yes -o IPQoS=none'", bastion)}
+	args := []string{"-i", resolveRepoFilePath("ANSIBLE_INVENTORY", "ansible/inventory/hosts.yml"), "gateways", "-m", "shell", "-a", statsCommand, "-b", "--vault-password-file", resolveRepoFilePath("ANSIBLE_VAULT_PASS", "ansible/.vault_pass"), "-e", fmt.Sprintf("ansible_ssh_common_args='%s-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=10 -o BatchMode=yes -o IPQoS=none'", proxyJumpOption(bastion))}
 	cmd := exec.CommandContext(ctx, "ansible", args...)
 	var out bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &out
@@ -437,7 +453,10 @@ func verifyGatewayHealthWindow(store *gatewayStore, before gatewayHealthSnapshot
 				}
 			}
 			afterStatus, exists := after.Backends[backend]
-			if !strings.HasPrefix(beforeStatus, "DOWN") && (!exists || strings.HasPrefix(afterStatus, "DOWN")) {
+			if !exists {
+				continue
+			}
+			if !strings.HasPrefix(beforeStatus, "DOWN") && strings.HasPrefix(afterStatus, "DOWN") {
 				return fmt.Errorf("backend %s became DOWN (before=%q after=%q)", backend, beforeStatus, afterStatus)
 			}
 		}

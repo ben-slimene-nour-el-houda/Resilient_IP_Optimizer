@@ -66,7 +66,7 @@ func handleConfigAPI(w http.ResponseWriter, r *http.Request) {
 	}
 	domain := routingDomain
 	if domain == "" {
-		domain = envOr("ROUTING_DOMAIN", "cloudpulse.cstam.felcloud.tn")
+		domain = envOr("ROUTING_DOMAIN", "sandbox.example.com")
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"routing_domain": domain,
@@ -88,7 +88,7 @@ func handleStateAPI(w http.ResponseWriter, r *http.Request) {
 	}
 	domain := routingDomain
 	if domain == "" {
-		domain = envOr("ROUTING_DOMAIN", "cloudpulse.cstam.felcloud.tn")
+		domain = envOr("ROUTING_DOMAIN", "sandbox.example.com")
 	}
 	vip := envOr("VIP_ADDRESS", "10.20.20.246")
 
@@ -460,16 +460,16 @@ func generateMockGatewayLogs(gateway, source string, limit int) []string {
 	} else {
 		// haproxy access logs with normal 200/302 and sample 5xx lines
 		entries := []string{
-			fmt.Sprintf("%s %s haproxy[2048]: 197.5.133.77:43210 [14/Oct/2026:14:40:01.100] http_front team-alpha_backend/team-alpha_srv 0/0/1/2/3 200 1042 - - ---- 14/14/1/1/0 0/0 \"GET / HTTP/1.1\"", now.Add(-45*time.Second).Format(time.RFC3339), gateway),
-			fmt.Sprintf("%s %s haproxy[2048]: 197.5.133.77:43212 [14/Oct/2026:14:40:05.210] http_front team-alpha_backend/team-alpha_srv 0/0/1/1/2 200 512 - - ---- 12/12/1/1/0 0/0 \"GET /assets/app.js HTTP/1.1\"", now.Add(-40*time.Second).Format(time.RFC3339), gateway),
-			fmt.Sprintf("%s %s haproxy[2048]: 197.5.133.77:43215 [14/Oct/2026:14:40:12.330] http_front team-beta_backend/team-beta_srv 0/0/1/1/2 302 420 - - ---- 10/10/1/1/0 0/0 \"GET /login HTTP/1.1\"", now.Add(-35*time.Second).Format(time.RFC3339), gateway),
-			fmt.Sprintf("%s %s haproxy[2048]: 197.5.133.77:43220 [14/Oct/2026:14:40:18.512] http_front team-gamma_backend/team-gamma_srv 0/0/500/-1/500 502 312 - - sH-- 6/6/0/0/0 0/0 \"GET /api/v1/sandbox HTTP/1.1\"", now.Add(-30*time.Second).Format(time.RFC3339), gateway),
-			fmt.Sprintf("%s %s haproxy[2048]: 197.5.133.77:43224 [14/Oct/2026:14:40:22.650] http_front team-alpha_backend/team-alpha_srv 0/0/2/3/5 200 8192 - - ---- 9/9/1/1/0 0/0 \"GET /api/status HTTP/1.1\"", now.Add(-25*time.Second).Format(time.RFC3339), gateway),
-			fmt.Sprintf("%s %s haproxy[2048]: 197.5.133.77:43230 [14/Oct/2026:14:40:29.890] http_front team-delta_backend/team-delta_srv 0/0/1000/-1/1000 504 280 - - sT-- 4/4/0/0/0 0/0 \"POST /compute/heavy HTTP/1.1\"", now.Add(-20*time.Second).Format(time.RFC3339), gateway),
-			fmt.Sprintf("%s %s haproxy[2048]: 197.5.133.77:43235 [14/Oct/2026:14:40:35.120] http_front team-beta_backend/team-beta_srv 0/0/1/2/3 200 2400 - - ---- 8/8/1/1/0 0/0 \"GET /dashboard HTTP/1.1\"", now.Add(-15*time.Second).Format(time.RFC3339), gateway),
-			fmt.Sprintf("%s %s haproxy[2048]: 197.5.133.77:43240 [14/Oct/2026:14:40:42.410] http_front team-alpha_backend/team-alpha_srv 0/0/1/1/2 200 1200 - - ---- 7/7/1/1/0 0/0 \"GET /health HTTP/1.1\"", now.Add(-10*time.Second).Format(time.RFC3339), gateway),
-			fmt.Sprintf("%s %s haproxy[2048]: 197.5.133.77:43245 [14/Oct/2026:14:40:48.880] http_front team-gamma_backend/team-gamma_srv 0/0/250/-1/250 503 210 - - SC-- 3/3/0/0/0 0/0 \"GET /live HTTP/1.1\"", now.Add(-5*time.Second).Format(time.RFC3339), gateway),
-			fmt.Sprintf("%s %s haproxy[2048]: 197.5.133.77:43250 [14/Oct/2026:14:40:55.990] http_front team-beta_backend/team-beta_srv 0/0/1/1/2 200 1450 - - ---- 5/5/1/1/0 0/0 \"GET /metrics HTTP/1.1\"", now.Format(time.RFC3339), gateway),
+			fmt.Sprintf("%s %s haproxy[2048]: 203.0.113.10:43210 [14/Oct/2026:14:40:01.100] http_front team-alpha_backend/team-alpha_srv 0/0/1/2/3 200 1042 - - ---- 14/14/1/1/0 0/0 \"GET / HTTP/1.1\"", now.Add(-45*time.Second).Format(time.RFC3339), gateway),
+			fmt.Sprintf("%s %s haproxy[2048]: 203.0.113.10:43212 [14/Oct/2026:14:40:05.210] http_front team-alpha_backend/team-alpha_srv 0/0/1/1/2 200 512 - - ---- 12/12/1/1/0 0/0 \"GET /assets/app.js HTTP/1.1\"", now.Add(-40*time.Second).Format(time.RFC3339), gateway),
+			fmt.Sprintf("%s %s haproxy[2048]: 203.0.113.10:43215 [14/Oct/2026:14:40:12.330] http_front team-beta_backend/team-beta_srv 0/0/1/1/2 302 420 - - ---- 10/10/1/1/0 0/0 \"GET /login HTTP/1.1\"", now.Add(-35*time.Second).Format(time.RFC3339), gateway),
+			fmt.Sprintf("%s %s haproxy[2048]: 203.0.113.10:43220 [14/Oct/2026:14:40:18.512] http_front team-gamma_backend/team-gamma_srv 0/0/500/-1/500 502 312 - - sH-- 6/6/0/0/0 0/0 \"GET /api/v1/sandbox HTTP/1.1\"", now.Add(-30*time.Second).Format(time.RFC3339), gateway),
+			fmt.Sprintf("%s %s haproxy[2048]: 203.0.113.10:43224 [14/Oct/2026:14:40:22.650] http_front team-alpha_backend/team-alpha_srv 0/0/2/3/5 200 8192 - - ---- 9/9/1/1/0 0/0 \"GET /api/status HTTP/1.1\"", now.Add(-25*time.Second).Format(time.RFC3339), gateway),
+			fmt.Sprintf("%s %s haproxy[2048]: 203.0.113.10:43230 [14/Oct/2026:14:40:29.890] http_front team-delta_backend/team-delta_srv 0/0/1000/-1/1000 504 280 - - sT-- 4/4/0/0/0 0/0 \"POST /compute/heavy HTTP/1.1\"", now.Add(-20*time.Second).Format(time.RFC3339), gateway),
+			fmt.Sprintf("%s %s haproxy[2048]: 203.0.113.10:43235 [14/Oct/2026:14:40:35.120] http_front team-beta_backend/team-beta_srv 0/0/1/2/3 200 2400 - - ---- 8/8/1/1/0 0/0 \"GET /dashboard HTTP/1.1\"", now.Add(-15*time.Second).Format(time.RFC3339), gateway),
+			fmt.Sprintf("%s %s haproxy[2048]: 203.0.113.10:43240 [14/Oct/2026:14:40:42.410] http_front team-alpha_backend/team-alpha_srv 0/0/1/1/2 200 1200 - - ---- 7/7/1/1/0 0/0 \"GET /health HTTP/1.1\"", now.Add(-10*time.Second).Format(time.RFC3339), gateway),
+			fmt.Sprintf("%s %s haproxy[2048]: 203.0.113.10:43245 [14/Oct/2026:14:40:48.880] http_front team-gamma_backend/team-gamma_srv 0/0/250/-1/250 503 210 - - SC-- 3/3/0/0/0 0/0 \"GET /live HTTP/1.1\"", now.Add(-5*time.Second).Format(time.RFC3339), gateway),
+			fmt.Sprintf("%s %s haproxy[2048]: 203.0.113.10:43250 [14/Oct/2026:14:40:55.990] http_front team-beta_backend/team-beta_srv 0/0/1/1/2 200 1450 - - ---- 5/5/1/1/0 0/0 \"GET /metrics HTTP/1.1\"", now.Format(time.RFC3339), gateway),
 		}
 		lines = append(lines, entries...)
 	}

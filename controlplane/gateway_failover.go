@@ -148,12 +148,12 @@ func runServiceCommand(gateway, service, action string) error {
 	defer cancel()
 	inventory := resolveRepoFilePath("ANSIBLE_INVENTORY", "ansible/inventory/hosts.yml")
 	vault := resolveRepoFilePath("ANSIBLE_VAULT_PASS", "ansible/.vault_pass")
-	bastion := envOr("BASTION_IP", "197.5.133.77")
+	bastion := strings.TrimSpace(os.Getenv("BASTION_IP"))
 	cmd := exec.CommandContext(ctx, "ansible",
 		"-i", inventory, gateway,
 		"-m", "command", "-a", "systemctl "+action+" "+service, "-b",
 		"--vault-password-file", vault,
-		"-e", fmt.Sprintf("ansible_ssh_common_args='-o ProxyJump=ansible@%s -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=5 -o BatchMode=yes -o IPQoS=none'", bastion),
+		"-e", fmt.Sprintf("ansible_ssh_common_args='%s-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=5 -o BatchMode=yes -o IPQoS=none'", proxyJumpOption(bastion)),
 	)
 	var output bytes.Buffer
 	cmd.Stdout = &output

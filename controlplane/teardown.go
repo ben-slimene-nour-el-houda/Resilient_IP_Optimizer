@@ -240,7 +240,7 @@ func teardownSandbox(ctx context.Context, id string) (*teardownResult, error) {
 		result.TimingsMS["verify_gone"] = duration
 	}
 
-	if !s.released.Valid {
+	if !s.released.Valid || s.status != "RELEASED" {
 		if err := beginTeardownStep(db, id, "release_lease"); err != nil {
 			return nil, err
 		}
@@ -403,12 +403,12 @@ func finishTeardownRelease(db *sql.DB, id, ip string) error {
 	quarantineAt := now.Format("2006-01-02 15:04:05")
 	quarantineUntil := now.Add(time.Duration(defaultQuarantineSeconds) * time.Second).Format("2006-01-02 15:04:05")
 	if _, err := tx.Exec(`UPDATE ip_allocations SET status='QUARANTINED',quarantined_at=?,quarantine_until=?
-		WHERE entity_name=? AND entity_type='TEAM_SANDBOX' AND status='ALLOCATED'`, quarantineAt, quarantineUntil, id); err != nil {
+		WHERE (entity_name=? OR ip_address=?) AND status='ALLOCATED'`, quarantineAt, quarantineUntil, id, ip); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(`UPDATE sandboxes SET status='RELEASED',private_ip=NULL,teardown_step='release_lease',
 		teardown_released_at=?,teardown_step_attempts=0,teardown_last_error=NULL,updated_at=CURRENT_TIMESTAMP
-		WHERE sandbox_id=? AND status='TEARING_DOWN'`, nowUnix(), id); err != nil {
+		WHERE sandbox_id=?`, nowUnix(), id); err != nil {
 		return err
 	}
 	recordEvent(tx, id, "RELEASED", fmt.Sprintf("ip=%s,cooldown=%d", ip, defaultQuarantineSeconds), time.Since(start).Milliseconds())
@@ -417,7 +417,33 @@ func finishTeardownRelease(db *sql.DB, id, ip string) error {
 
 func handleSandboxTeardown(w http.ResponseWriter, r *http.Request) {
 	id := strings.TrimPrefix(r.URL.Path, "/api/sandboxes/")
-	if strings.HasSuffix(id, "/teardown") {
+	if r.Method == http.MethodGet {
+		db, err := getDBConnection()
+		if err != nil {
+			sendJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+			return
+		}
+		defer db.Close()
+		var sid int
+		var sandboxID, hostname, subnet, ip, status, createdAt, updatedAt string
+		var expiresAt sql.NullInt64
+		err = db.QueryRow(`
+			SELECT id, sandbox_id, hostname, subnet_name,
+			       COALESCE(private_ip, fixed_ip, '') AS private_ip,
+			       status, created_at, updated_at, expires_at
+			FROM sandboxes WHERE sandbox_id = ? OR id = ?`, id, id).
+			Scan(&sid, &sandboxID, &hostname, &subnet, &ip, &status, &createdAt, &updatedAt, &expiresAt)
+		if err == sql.ErrNoRows {
+			sendJSON(w, http.StatusNotFound, map[string]string{"error": "sandbox not found"})
+			return
+		}
+		if err != nil {
+			sendJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+			return
+		}
+		writeJSON(w, http.StatusOK, formatSandboxItem(sid, sandboxID, hostname, ip, status, createdAt, expiresAt))
+		return
+	} else if strings.HasSuffix(id, "/teardown") {
 		if r.Method != http.MethodPost {
 			sendJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "Method Not Allowed"})
 			return
@@ -449,7 +475,13 @@ func handleSandboxTeardown(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if errors.Is(err, errTeardownInProgress) {
-			sendJSON(w, http.StatusAccepted, map[string]string{"sandbox_id": id, "state": "TEARING_DOWN"})
+			sendJSON(w, http.StatusAccepted, map[string]any{
+				"id":         fmt.Sprintf("job-teardown-%s", id),
+				"sandbox_id": id,
+				"status":     "running",
+				"state":      "TEARING_DOWN",
+				"created_at": time.Now().UTC().Format(time.RFC3339),
+			})
 			return
 		}
 		var stepErr *teardownStepError
@@ -460,5 +492,15 @@ func handleSandboxTeardown(w http.ResponseWriter, r *http.Request) {
 		sendJSON(w, http.StatusBadGateway, map[string]string{"error": err.Error(), "step": step, "sandbox_id": id})
 		return
 	}
-	sendJSON(w, http.StatusOK, result)
+	resp := map[string]any{
+		"id":         id,
+		"sandbox_id": id,
+		"name":       id,
+		"team":       "Team " + id,
+		"status":     "terminated",
+		"state":      result.State,
+		"created_at": time.Now().UTC().Format(time.RFC3339),
+		"timings_ms": result.TimingsMS,
+	}
+	sendJSON(w, http.StatusOK, resp)
 }

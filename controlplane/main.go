@@ -32,7 +32,7 @@ var (
 	dbMutex                  sync.Mutex
 	dbPath                   string
 	defaultQuarantineSeconds int
-	routingDomain            string       = "cstam.felcloud.tn"
+	routingDomain            string       = "sandbox.example.com"
 	defaultTTLSeconds        int64        = 14400
 	maxTTLSeconds            int64        = 86400
 	minExtendSeconds         int64        = 60
@@ -224,7 +224,7 @@ func initEnv() {
 		os.Exit(1)
 	}
 
-	routingDomain = "cstam.felcloud.tn"
+	routingDomain = "sandbox.example.com"
 	if envRD := os.Getenv("ROUTING_DOMAIN"); envRD != "" {
 		routingDomain = envRD
 	}

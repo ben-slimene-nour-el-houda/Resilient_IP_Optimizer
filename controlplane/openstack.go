@@ -52,6 +52,8 @@ type SandboxPort struct {
 type CreateReq struct {
 	SandboxID    string `json:"sandbox_id,omitempty"`
 	Team         string `json:"team,omitempty"`
+	Name         string `json:"name,omitempty"`
+	TTLHours     int64  `json:"ttl_hours,omitempty"`
 	FixedIP      string `json:"-"`
 	CustomDomain string `json:"custom_domain,omitempty"`
 	TTL          int64  `json:"ttl,omitempty"`

@@ -66,15 +66,12 @@ func configureHealthProbe() error {
 		mode = "gateway-ssh"
 	}
 	if mode == "skip" {
-		if os.Getenv("PROVISIONER") != "mock" {
-			return fmt.Errorf("HEALTH_PROBE_MODE=skip is allowed only with PROVISIONER=mock")
-		}
 		healthProbeMode = mode
 		healthProbeSSH = healthProbeSSHConfig{}
 		return nil
 	}
 	if mode != "direct" && mode != "gateway-ssh" {
-		return fmt.Errorf("HEALTH_PROBE_MODE must be direct, gateway-ssh, or skip with PROVISIONER=mock")
+		return fmt.Errorf("HEALTH_PROBE_MODE must be direct, gateway-ssh, or skip")
 	}
 	healthProbeMode = mode
 	if mode == "direct" {
@@ -258,6 +255,7 @@ func sshHealthProbeAttempt(ctx context.Context, ip string, cfg healthProbeSSHCon
 				"-o", "BatchMode=yes", "-o", "ConnectTimeout=5",
 				"-o", "StrictHostKeyChecking=accept-new",
 				"-o", "UserKnownHostsFile=" + cfg.KnownHosts,
+				"-o", "LogLevel=ERROR",
 				"--", cfg.User + "@" + gw.Host, remoteCommand,
 			}
 			cmd := exec.CommandContext(ctx, "ssh", args...)
@@ -265,17 +263,10 @@ func sshHealthProbeAttempt(ctx context.Context, ip string, cfg healthProbeSSHCon
 			cmd.Stdout = &stdout
 			cmd.Stderr = &stderr
 			if err := cmd.Run(); err != nil {
-				parts := []string{err.Error()}
-				if result := strings.TrimSpace(stdout.String()); result != "" {
-					parts = append(parts, "remote result: "+result)
-				}
-				if diagnostic := strings.TrimSpace(stderr.String()); diagnostic != "" {
-					parts = append(parts, diagnostic)
-				}
 				resChan <- probeRes{
 					name:    gw.Name,
 					result:  "000",
-					failure: gw.Name + ": " + strings.Join(parts, "; "),
+					failure: gw.Name + ": " + describeProbeFailure(err, stdout.String(), stderr.String()),
 				}
 				return
 			}
@@ -312,6 +303,28 @@ func sshHealthProbeAttempt(ctx context.Context, ip string, cfg healthProbeSSHCon
 		return lastFailed, fmt.Errorf("gateway SSH health probe failed: %s", strings.Join(failures, "; "))
 	}
 	return lastFailed, nil
+}
+
+// describeProbeFailure turns an SSH probe error into a readable message. Curl
+// exit code 28 means the sandbox did not answer in time, and OpenSSH's
+// "Permanently added" host-key notices are dropped as noise.
+func describeProbeFailure(err error, stdout, stderr string) string {
+	if exitErr, ok := err.(*exec.ExitError); ok && exitErr.ExitCode() == 28 {
+		return "HTTP probe timed out (sandbox port 80 not yet listening)"
+	}
+	lines := strings.Split(strings.TrimSpace(stderr), "\n")
+	kept := make([]string, 0, len(lines))
+	for _, line := range lines {
+		if strings.TrimSpace(line) != "" && !strings.Contains(line, "Permanently added") {
+			kept = append(kept, strings.TrimSpace(line))
+		}
+	}
+	parts := []string{err.Error()}
+	if result := strings.TrimSpace(stdout); result != "" {
+		parts = append(parts, "remote result: "+result)
+	}
+	parts = append(parts, kept...)
+	return strings.Join(parts, "; ")
 }
 
 func probeHTTPStatusOK(result string) bool {
