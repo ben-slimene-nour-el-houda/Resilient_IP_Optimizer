@@ -1,4 +1,17 @@
 ---
+- name: Require a VRRP authentication password
+  ansible.builtin.assert:
+    that:
+      - keepalived_auth_pass is defined
+      - keepalived_auth_pass | length > 0
+      - keepalived_auth_pass | length <= 8
+      - keepalived_auth_pass != 'CHANGE_ME'
+    fail_msg: >-
+      Set keepalived_auth_pass (1-8 characters) in group_vars/gateways/vault.yml;
+      see vault.yml.example.
+    quiet: true
+  no_log: true
+
 # ── Pre-requisites ─────────────────────────────────────────────────────────────
 
 - name: Ensure keepalived configuration directory exists

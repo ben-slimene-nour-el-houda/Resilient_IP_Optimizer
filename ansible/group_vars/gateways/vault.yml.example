@@ -14,3 +14,6 @@
 # ==============================================================================
 
 vault_haproxy_dpa_pass: "CHANGE_ME"
+
+# VRRP authentication shared by both gateways (keepalived PASS auth uses at most 8 characters).
+keepalived_auth_pass: "CHANGE_ME"
