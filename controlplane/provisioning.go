@@ -681,7 +681,7 @@ serverActive:
 		syncDetail = syncMsg
 	}
 	recordEventForSandbox(team, "SYNC", syncDetail, syncMs)
-	if !synced && mockFailureMatches(team, "sync") {
+	if !synced {
 		code := http.StatusBadGateway
 		if errors.Is(syncCtx.Err(), context.DeadlineExceeded) {
 			code = http.StatusGatewayTimeout
