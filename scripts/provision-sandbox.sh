@@ -8,7 +8,7 @@
 #   $1                 (Optional) Team / Sandbox name (default: team-demo).
 #
 # Environment variables:
-#   CONTROL_PLANE_BASE_URL (Optional) Base URL for API (default: http://127.0.0.1:8080).
+#   CONTROL_PLANE_BASE_URL (Optional) Base URL for API (default: http://127.0.0.1:8081).
 #   ADMIN_TOKEN            (Optional) Bearer token for API authentication.
 #   AUTH_DISABLED          (Optional) Set to true if running without auth.
 #   PORT                   (Optional) Target port for the sandbox HTTP service (default: 80).
@@ -20,7 +20,7 @@ set -Eeuo pipefail
 
 TEAM_NAME="${1:-${TEAM_NAME:-team-demo}}"
 PORT="${PORT:-80}"
-API_BASE_URL="${CONTROL_PLANE_BASE_URL:-http://127.0.0.1:8080}"
+API_BASE_URL="${CONTROL_PLANE_BASE_URL:-http://127.0.0.1:8081}"
 ADMIN_TOKEN="${ADMIN_TOKEN:-}"
 
 if [[ ! "$TEAM_NAME" =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ ]]; then

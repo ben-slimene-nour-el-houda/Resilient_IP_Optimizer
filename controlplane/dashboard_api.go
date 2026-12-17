@@ -359,9 +359,9 @@ func setupDashboardAPIRoutes(mux *http.ServeMux, store *gatewayStore) {
 					"health":            health,
 					"stage":             stage,
 					"config_generation": latestGenID,
-					"last_check_at":     time.Now().UTC().Format(time.RFC3339),
-					"latency_ms":        1.2,
-					"evidence":          fmt.Sprintf("HAProxy backend %s: active (status %s)", ip, status),
+					"last_check_at":     updatedAt,
+					"latency_ms":        nil,
+					"evidence":          fmt.Sprintf("Derived from sandbox record: backend %s, status %s", ip, status),
 				})
 
 				if customDomain != "" {
@@ -374,9 +374,9 @@ func setupDashboardAPIRoutes(mux *http.ServeMux, store *gatewayStore) {
 						"health":            health,
 						"stage":             stage,
 						"config_generation": latestGenID,
-						"last_check_at":     time.Now().UTC().Format(time.RFC3339),
-						"latency_ms":        1.2,
-						"evidence":          fmt.Sprintf("HAProxy backend %s: active (status %s, custom domain)", ip, status),
+						"last_check_at":     updatedAt,
+						"latency_ms":        nil,
+						"evidence":          fmt.Sprintf("Derived from sandbox record: backend %s, status %s, custom domain", ip, status),
 					})
 				}
 			}
@@ -478,6 +478,17 @@ func setupDashboardAPIRoutes(mux *http.ServeMux, store *gatewayStore) {
 			return
 		}
 		now := time.Now().UTC()
+		if !isMockGateways() {
+			ops := recentGatewayOperations(10)
+			writeJSON(w, http.StatusOK, map[string]any{
+				"items":     ops,
+				"total":     len(ops),
+				"page":      1,
+				"page_size": 10,
+			})
+			return
+		}
+		// Mock mode: illustrative sample operations.
 		ops := []map[string]any{
 			{
 				"id":           "op-sync-gateways",
@@ -563,15 +574,8 @@ func setupDashboardAPIRoutes(mux *http.ServeMux, store *gatewayStore) {
 			return
 		}
 
-		// Fallback for any other job ID
-		writeJSON(w, http.StatusOK, map[string]any{
-			"id":         jobID,
-			"kind":       "operation",
-			"status":     "succeeded",
-			"created_at": now,
-			"updated_at": now,
-			"message":    "Operation completed successfully",
-		})
+		// Only teardown jobs are tracked; any other ID is unknown.
+		errJSON(w, http.StatusNotFound, "job not found")
 	}))
 
 	// ── 7. Logs ────────────────────────────────────────────────────────────────
@@ -665,30 +669,10 @@ func setupDashboardAPIRoutes(mux *http.ServeMux, store *gatewayStore) {
 	}))
 
 	mux.HandleFunc("/api/benchmarks/runs", logRequest(func(w http.ResponseWriter, r *http.Request) {
-		now := time.Now().UTC()
-		runs := []map[string]any{
-			{
-				"id":          "run-vrrp-live-01",
-				"suite_id":    "vrrp-failover",
-				"status":      "succeeded",
-				"origin":      "live",
-				"started_at":  now.Add(-1 * time.Hour).Format(time.RFC3339),
-				"finished_at": now.Add(-1*time.Hour + 3*time.Second).Format(time.RFC3339),
-				"parameters":  map[string]any{"probe_interval_ms": 50},
-				"environment": "Production VIP 10.20.20.246",
-				"metrics": map[string]any{
-					"attempted":        120,
-					"succeeded":        120,
-					"failed":           0,
-					"p50_ms":           1.2,
-					"p95_ms":           3.4,
-					"p99_ms":           5.1,
-					"failover_seconds": 0.8,
-				},
-				"output": "VRRP failover verified: gw1 -> gw2 in 800ms with zero failed requests.",
-			},
-		}
-		writeJSON(w, http.StatusOK, runs)
+		// The control plane does not store benchmark runs. Results of the
+		// benchmark harness are committed under bench/results and shown by the
+		// dashboard from its bundled data, so the server reports no runs.
+		writeJSON(w, http.StatusOK, []map[string]any{})
 	}))
 
 	// ── 10. IPAM Pool Map (Real 254-cell representation) ──────────────────────
@@ -901,6 +885,11 @@ felcloud_sandboxes_active %d
 
 	mux.HandleFunc("/api/metrics", logRequest(func(w http.ResponseWriter, r *http.Request) {
 		pr := gwCache.Get(store)
+		if !isMockGateways() {
+			writeJSON(w, http.StatusOK, liveMetricsPayload(pr))
+			return
+		}
+		// Mock mode: the values below are simulated for demonstration.
 		gw1Metrics := pr.Gateways["gw1"].Metrics
 		gw2Metrics := pr.Gateways["gw2"].Metrics
 
@@ -1116,4 +1105,140 @@ func formatISO(dbDate string) string {
 		return t.UTC().Format(time.RFC3339)
 	}
 	return time.Now().UTC().Format(time.RFC3339)
+}
+
+// recentGatewayOperations lists the latest gateway configuration generations
+// as operations. Only recorded generations are returned.
+func recentGatewayOperations(limit int) []map[string]any {
+	ops := []map[string]any{}
+	db, err := getDBConnection()
+	if err != nil {
+		return ops
+	}
+	defer db.Close()
+	rows, err := db.Query(`SELECT generation_id, status, COALESCE(created_at, '') FROM config_generations ORDER BY id DESC LIMIT ?`, limit)
+	if err != nil {
+		return ops
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var genID, status, createdAt string
+		if rows.Scan(&genID, &status, &createdAt) != nil {
+			continue
+		}
+		opStatus := "running"
+		switch strings.ToUpper(status) {
+		case "COMMITTED":
+			opStatus = "succeeded"
+		case "FAILED", "ROLLED_BACK":
+			opStatus = "failed"
+		}
+		at := createdAt
+		if t, perr := time.Parse("2006-01-02 15:04:05", createdAt); perr == nil {
+			at = t.UTC().Format(time.RFC3339)
+		}
+		ops = append(ops, map[string]any{
+			"id":           "op-" + genID,
+			"kind":         "gateway_sync",
+			"status":       opStatus,
+			"started_at":   at,
+			"finished_at":  at,
+			"requested_by": "control-plane",
+			"message":      fmt.Sprintf("Gateway configuration generation %s: %s", genID, strings.ToUpper(status)),
+		})
+	}
+	return ops
+}
+
+// liveMetricsPayload reports only what the gateway probes measured. Values the
+// probes do not provide (latency percentiles, request rate, time series) are
+// reported as zero or empty rather than estimated.
+func liveMetricsPayload(pr ProbeResult) map[string]any {
+	now := time.Now().UTC()
+	var totals GWMetrics
+	backends := []map[string]any{}
+	activeBackends := 0
+	var promLines []string
+	for _, name := range []string{"gw1", "gw2"} {
+		probe := pr.Gateways[name]
+		m := probe.Metrics
+		totals.TotalRequests += m.TotalRequests
+		totals.TotalConnections += m.TotalConnections
+		totals.CurrentConns += m.CurrentConns
+		totals.BytesOut += m.BytesOut
+		totals.HTTP2xx += m.HTTP2xx
+		totals.HTTP4xx += m.HTTP4xx
+		totals.HTTP5xx += m.HTTP5xx
+		if m.UptimeSec > totals.UptimeSec {
+			totals.UptimeSec = m.UptimeSec
+		}
+		up := func(v string) int {
+			if strings.EqualFold(v, "UP") {
+				return 1
+			}
+			return 0
+		}
+		owner := 0
+		if pr.VIPHolder == name {
+			owner = 1
+		}
+		promLines = append(promLines,
+			fmt.Sprintf(`haproxy_up{gateway="%s"} %d`, name, up(probe.HAProxy)),
+			fmt.Sprintf(`keepalived_up{gateway="%s"} %d`, name, up(probe.Keepalived)),
+			fmt.Sprintf(`felcloud_vrrp_is_vip_owner{gateway="%s"} %d`, name, owner),
+			fmt.Sprintf(`haproxy_frontend_http_requests_total{gateway="%s",code="2xx"} %d`, name, m.HTTP2xx),
+			fmt.Sprintf(`haproxy_frontend_http_requests_total{gateway="%s",code="4xx"} %d`, name, m.HTTP4xx),
+			fmt.Sprintf(`haproxy_frontend_http_requests_total{gateway="%s",code="5xx"} %d`, name, m.HTTP5xx),
+		)
+		if pr.VIPHolder != name {
+			continue
+		}
+		// Backend states as reported by the gateway that holds the VIP.
+		for backend, state := range m.Backends {
+			status := strings.SplitN(state, ";", 2)[0]
+			if strings.HasPrefix(strings.ToUpper(status), "UP") {
+				activeBackends++
+			}
+			backends = append(backends, map[string]any{"name": backend, "target": "", "status": status})
+		}
+	}
+	errorRate := 0.0
+	if totals.TotalRequests > 0 {
+		errorRate = float64(totals.HTTP5xx) * 100 / float64(totals.TotalRequests)
+	}
+	holder := pr.VIPHolder
+	if holder == "" {
+		holder = "unknown"
+	}
+	role := "UNKNOWN"
+	if probe, ok := pr.Gateways[holder]; ok && probe.Keepalived != "" {
+		role = probe.Keepalived
+	}
+	return map[string]any{
+		"summary": map[string]any{
+			"requests_total":     totals.TotalRequests,
+			"requests_per_sec":   0,
+			"http_2xx":           totals.HTTP2xx,
+			"http_4xx":           totals.HTTP4xx,
+			"http_5xx":           totals.HTTP5xx,
+			"error_rate_pct":     errorRate,
+			"latency_p50_ms":     0,
+			"latency_p95_ms":     0,
+			"latency_p99_ms":     0,
+			"active_connections": totals.CurrentConns,
+			"total_connections":  totals.TotalConnections,
+			"bytes_out":          totals.BytesOut,
+			"vip_holder":         holder,
+			"vrrp_interval_sec":  1.0,
+			"keepalived_role":    role,
+			"active_backends":    activeBackends,
+			"total_backends":     len(backends),
+			"idle_cpu_pct":       pr.Gateways[holder].Metrics.IdlePct,
+			"uptime_seconds":     totals.UptimeSec,
+		},
+		"time_series":     []map[string]any{},
+		"backends":        backends,
+		"prometheus_text": strings.Join(promLines, "\n"),
+		"retrieved_at":    now.Format(time.RFC3339),
+	}
 }
