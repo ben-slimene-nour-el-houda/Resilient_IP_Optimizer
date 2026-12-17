@@ -148,7 +148,7 @@ export function Configuration() {
                 </div>
               ))}
 
-              {/* Atomic Rollback Real Flow & Verification (Requirement 3) */}
+              {/* Atomic rollback flow and verification */}
               <section className="card rollback-visual-card" aria-label="Atomic rollback verification">
                 <div className="rollback-header row spread">
                   <div>

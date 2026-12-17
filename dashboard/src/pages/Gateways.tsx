@@ -141,7 +141,7 @@ export function Gateways() {
         )}
       </QueryView>
 
-      {/* Failover history as a structured table (Requirement 5) */}
+      {/* Failover history as a structured table */}
       <Card title="Failover history" description="From the backend operation history.">
         <QueryView
           query={history}

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# FelCloud - Automated SSL/TLS Renewal & Zero-Downtime Reload (+2 Bonus Points)
+# FelCloud - Automated SSL/TLS Renewal & Zero-Downtime Reload
 # ==============================================================================
 # Inspects certificate remaining lifetime and renews if expiring within 30 days.
 # ==============================================================================

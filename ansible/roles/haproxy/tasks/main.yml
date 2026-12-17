@@ -1,4 +1,16 @@
 ---
+- name: Require a Data Plane API password
+  ansible.builtin.assert:
+    that:
+      - haproxy_dpa_pass is defined
+      - haproxy_dpa_pass | length >= 12
+      - haproxy_dpa_pass != 'CHANGE_ME'
+    fail_msg: >-
+      Set vault_haproxy_dpa_pass in group_vars/gateways/vault.yml (see vault.yml.example)
+      or export HAPROXY_DPA_PASSWORD, using at least 12 characters.
+    quiet: true
+  no_log: true
+
 - name: Ensure HAProxy directories exist
   ansible.builtin.file:
     path: "{{ item }}"

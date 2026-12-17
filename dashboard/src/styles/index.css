@@ -1835,7 +1835,7 @@ code.text-nowrap {
 }
 
 /* ==========================================================================
-   CloudPulse Sidebar, Nav Groups & Pinned Failover Card
+   Sidebar, Nav Groups & Pinned Failover Card
    ========================================================================== */
 .brand-icon-box {
   width: 54px;
@@ -2121,7 +2121,7 @@ code.text-nowrap {
 }
 
 /* ==========================================================================
-   Jury Demo Mode Control Panel (Gateways.tsx)
+   Demo Mode Control Panel (Gateways.tsx)
    ========================================================================== */
 .demo-control-card {
   border: 2px solid #4257d6;
@@ -2550,7 +2550,7 @@ code.text-nowrap {
 }
 
 /* ==========================================================================
-   Bonus Routing Feature Badges (Routes.tsx)
+   Routing Feature Badges (Routes.tsx)
    ========================================================================== */
 .bonus-feature-strip {
   display: flex;
@@ -2835,7 +2835,7 @@ code.text-nowrap {
 }
 
 /* ==========================================================================
-   Sticky Result Strip under Jury Demo Panel (Requirement 6)
+   Sticky Result Strip under Demo Panel
    ========================================================================== */
 .demo-sticky-result-strip {
   position: sticky;
@@ -2878,7 +2878,7 @@ code.text-nowrap {
 }
 
 /* ==========================================================================
-   Stress Test Honest Failure & Latency Indicators (Requirement 7)
+   Stress Test Honest Failure & Latency Indicators
    ========================================================================== */
 .team-row-failed {
   border-left: 3px solid #dc2626 !important;
@@ -2907,7 +2907,7 @@ code.text-nowrap {
 }
 
 /* ==========================================================================
-   Presentation Mode for Projectors (?present=1) (Requirement 8)
+   Presentation Mode for Projectors (?present=1)
    ========================================================================== */
 .shell.presentation-mode {
   font-size: 18px;
@@ -2964,7 +2964,7 @@ code.text-nowrap {
   font-weight: 600;
 }
 /* ==========================================================================
-   Live Drill Centerpiece 3-Column Layout & Components (Requirement 1 & 7)
+   Live Drill Centerpiece 3-Column Layout & Components
    ========================================================================== */
 .live-drill-page {
   display: flex;

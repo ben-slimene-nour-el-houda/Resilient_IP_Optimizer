@@ -47,8 +47,8 @@ echo "[+] GET /health returned HTTP 200 OK."
 
 # 4b. UI index
 ui_body=$(curl -s http://127.0.0.1:8081/ui/)
-if ! echo "$ui_body" | grep -q "CloudPulse"; then
-  echo "[-] FAILED: GET /ui/ did not contain 'CloudPulse'" >&2
+if ! echo "$ui_body" | grep -q "FelCloud"; then
+  echo "[-] FAILED: GET /ui/ did not contain 'FelCloud'" >&2
   exit 1
 fi
 echo "[+] GET /ui/ returned HTTP 200 with SPA index HTML."

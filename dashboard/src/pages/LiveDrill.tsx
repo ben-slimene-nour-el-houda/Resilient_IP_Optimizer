@@ -564,9 +564,9 @@ export function LiveDrill() {
     setBulkState(verified ? 'done' : 'failed');
   };
 
-  // Export Combined Drill Evidence (Requirement 8)
+  // Export combined drill evidence
   const handleExportEvidence = () => {
-    downloadJsonEvidence('live-drill-jury-evidence', {
+    downloadJsonEvidence('live-drill-evidence', {
       environment: config.environmentLabel,
       vipAddress: view?.vip.address,
       currentOwner: currentOwner?.name,

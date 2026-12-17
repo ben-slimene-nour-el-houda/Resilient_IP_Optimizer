@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# FelCloud - OpenStack Designate DNS Synchronizer (+2 Bonus Points)
+# FelCloud - OpenStack Designate DNS Synchronizer
 # ==============================================================================
 # Automates DNS record management on OpenStack Designate (DNSaaS):
 # - Ensures root DNS zone exists (e.g. example.com.)

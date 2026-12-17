@@ -1,6 +1,6 @@
 /**
  * Helper to download structured JSON evidence from the console.
- * Used for jury reports, audit verification, and failover/stress drill validation.
+ * Used for audit records and failover/stress drill validation.
  */
 export function downloadJsonEvidence(filename: string, payload: Record<string, unknown>) {
   const content = JSON.stringify(

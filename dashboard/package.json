@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "license": "MIT",
-  "description": "FelCloud operator console for CSTAM-FELCLOUD — The Resilient IP Optimizer (team Cloud Pulse)",
+  "description": "FelCloud operator console: gateways, routes, IPAM and sandbox lifecycle",
   "type": "module",
   "scripts": {
     "dev": "vite",

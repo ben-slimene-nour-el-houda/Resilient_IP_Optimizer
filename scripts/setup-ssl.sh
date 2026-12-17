@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# FelCloud - Automated SSL/TLS Certificate Provisioner (+2 Bonus Points)
+# FelCloud - Automated SSL/TLS Certificate Provisioner
 # ==============================================================================
 # Provides automated issuance and deployment of wildcard TLS certificates:
 # - Self-Signed / Internal CA mode (for isolated sandboxes / staging)

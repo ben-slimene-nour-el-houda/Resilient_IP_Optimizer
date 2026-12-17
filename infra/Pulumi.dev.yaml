@@ -1,7 +1,7 @@
 config:
   openstack:cloud: felcloud
-  openstack:region: North-Africa
-  felcloud-infra:availabilityZone: TN-Carthage
+  openstack:region: RegionOne          # your OpenStack region
+  felcloud-infra:availabilityZone: nova  # your availability zone
   # Replace with the actual image UUID from: openstack image show "<image-name>" -f value -c id
   felcloud-infra:imageId: 00000000-0000-0000-0000-000000000000
   felcloud-infra:gatewayFlavor: "1003"

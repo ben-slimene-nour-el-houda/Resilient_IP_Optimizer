@@ -133,12 +133,12 @@ function Brand() {
   const envLabel = api.mode === 'demo' ? 'Demo' : config.environmentLabel;
   return (
     <div className="brand">
-      <Link to="/" className="brand-link" aria-label="CloudPulse home">
+      <Link to="/" className="brand-link" aria-label="FelCloud home">
         <div className="brand-icon-box">
           <img src={`${import.meta.env.BASE_URL}logo.png`} alt="FelCloud logo" className="brand-logo-img" />
         </div>
         <span className="brand-text">
-          <span className="brand-name">CloudPulse</span>
+          <span className="brand-name">FelCloud</span>
           <span className="muted brand-sub">by FelCloud</span>
         </span>
       </Link>
@@ -178,27 +178,26 @@ function SidebarFailoverStatus() {
   );
 }
 
-function SidebarBonusBadges() {
+function SidebarCapabilityBadges() {
   return (
-    <div className="sidebar-bonuses-card" aria-label="Five bonus capabilities">
+    <div className="sidebar-bonuses-card" aria-label="Edge capabilities">
       <div className="sidebar-bonuses-head">
-        <span>Bonus Features (5/5)</span>
-        <span className="sidebar-bonus-pill bonus-green" style={{ fontSize: '9px', padding: '1px 5px' }}>Active</span>
+        <span>Edge capabilities</span>
       </div>
       <div className="sidebar-bonus-badges-list">
-        <span className="sidebar-bonus-pill bonus-green" title="Automated TLS 1.3 encryption on *.sandbox.example.com">
+        <span className="sidebar-bonus-pill bonus-green" title="HTTPS termination on the gateways for the routing domain">
           SSL/TLS
         </span>
-        <span className="sidebar-bonus-pill" title="100 req/s rate limiting with 429 response">
+        <span className="sidebar-bonus-pill" title="Per-client limit: more than 100 requests in 10 s returns HTTP 429">
           Rate limiting
         </span>
-        <span className="sidebar-bonus-pill bonus-purple" title="Custom external domain SNI mapping">
+        <span className="sidebar-bonus-pill bonus-purple" title="Custom domains mapped to sandbox backends by Host header">
           Custom domain
         </span>
         <span className="sidebar-bonus-pill bonus-amber" title="Graceful 503 maintenance page fallback">
           Maintenance page
         </span>
-        <span className="sidebar-bonus-pill bonus-green" title="OpenStack Heat, MicroVMs, Designate DNS">
+        <span className="sidebar-bonus-pill bonus-green" title="OpenStack instances, Pulumi and Heat templates, optional Designate DNS">
           OpenStack-native
         </span>
       </div>
@@ -213,7 +212,7 @@ export function Sidebar() {
       <div className="sidebar-nav-scroll">
         <NavList />
       </div>
-      <SidebarBonusBadges />
+      <SidebarCapabilityBadges />
       <SidebarFailoverStatus />
     </aside>
   );
@@ -368,7 +367,7 @@ export function TopBar({
         <Menu size={22} aria-hidden />
       </button>
       <nav aria-label="Breadcrumb" className="breadcrumb">
-        <span className="muted hide-mobile">CloudPulse</span>
+        <span className="muted hide-mobile">FelCloud</span>
         <span aria-hidden className="muted hide-mobile">
           /
         </span>

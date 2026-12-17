@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# FelCloud - Live Demonstration Automation Script (Phase 4 Pitch & Demo)
+# FelCloud - Live end-to-end demonstration against a running control plane
 # ==============================================================================
-# Demonstrates the full lifecycle for the jury:
+# Walks through the full sandbox and gateway lifecycle:
 # 1. Cluster & Gateway Discovery (Primary vs Standby + VIP)
 # 2. API Sandbox Provisioning & Dynamic HAProxy Route Generation
-# 3. Custom Domain Binding (+2 Bonus Feature)
-# 4. Gateway Failover Simulation (Simulated Crash & Switchover SLA)
-# 5. Bad Config Injection & Automated Sub-Second Rollback
+# 3. Custom Domain Binding
+# 4. Gateway Failover Simulation (Simulated Crash & Switchover)
+# 5. Bad Config Injection & Automated Rollback
 # 6. Teardown, IPAM Quarantine & Address Reclamation
 # ==============================================================================
 
@@ -22,7 +22,7 @@ fi
 
 API_URL="${API_URL:-${CONTROL_PLANE_BASE_URL:-http://localhost:8081}}"
 ADMIN_TOKEN="${ADMIN_TOKEN:-}"
-TEAM="jury-demo"
+TEAM="live-demo"
 
 AUTH_HEADER=()
 if [[ -n "${ADMIN_TOKEN}" ]]; then
@@ -30,7 +30,7 @@ if [[ -n "${ADMIN_TOKEN}" ]]; then
 fi
 
 echo "======================================================================"
-echo "    FelCloud Resilient IP Optimizer — Live Jury Demonstration"
+echo "    FelCloud — Live End-to-End Demonstration"
 echo "======================================================================"
 echo "Target API: ${API_URL}"
 echo ""
@@ -63,8 +63,8 @@ echo "${PROVISION_RESP}" | python3 -m json.tool
 ASSIGNED_IP=$(echo "${PROVISION_RESP}" | python3 -c "import sys, json; print(json.load(sys.stdin).get('fixed_ip', ''))")
 echo "✓ Sandbox ${TEAM} active with dynamically assigned IP: ${ASSIGNED_IP}"
 
-# 3. Custom Domain Binding (Bonus)
-step 3 "Demonstrating Custom Domain Binding Bonus Feature"
+# 3. Custom Domain Binding
+step 3 "Demonstrating Custom Domain Binding"
 DOMAIN_RESP=$(curl -fsS -X POST "${AUTH_HEADER[@]}" \
     -H "Content-Type: application/json" \
     -d "{\"sandbox_id\":\"${TEAM}\",\"custom_domain\":\"demo.sandbox.example.com\"}" \

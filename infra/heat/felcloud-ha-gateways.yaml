@@ -2,7 +2,7 @@ heat_template_version: 2021-04-16
 
 description: >
   FelCloud Resilient IP Optimizer - High-Availability Dual Gateway Architecture
-  Declarative Heat Orchestration Template (HOT) for CSTAM-FELCLOUD Challenge.
+  Declarative Heat Orchestration Template (HOT) for the FelCloud HA gateway pair.
   Provisions anti-affinity dual edge gateways, Keepalived VRRP VIP with allowed_address_pairs,
   multi-tenant isolated networks, and security groups.
 

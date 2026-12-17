@@ -1,0 +1,75 @@
+# ------------------------------------------------------------------------------
+# Secrets and credentials
+# ------------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.local
+secrets/
+.vault_pass
+ansible/.vault_pass
+ansible/.ssh/
+ansible/group_vars/gateways/vault.yml
+clouds.yaml
+*.pem
+*.key
+*.crt
+*.p12
+id_rsa*
+
+# ------------------------------------------------------------------------------
+# Runtime state, databases and logs
+# ------------------------------------------------------------------------------
+*.db
+*.db-wal
+*.db-shm
+*.db.bak*
+*.sqlite
+*.sqlite3
+*.pid
+*.log
+.dashboard_status
+output/
+# Empty files created by SQLite when a DSN is passed as a file name
+*_journal_mode=*
+
+# ------------------------------------------------------------------------------
+# Build output and binaries
+# ------------------------------------------------------------------------------
+/controlplane/felcloud-controlplane
+/controlplane/controlplane
+/controlplane/cp-bin
+/cp-bin
+/controlplane.bin
+/infra/infra
+*.exe
+*.test
+*.out
+dashboard/dist/
+dashboard/coverage/
+node_modules/
+
+# ------------------------------------------------------------------------------
+# Language tooling
+# ------------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ansible/
+.pulumi/
+infra/.pulumi/
+
+# ------------------------------------------------------------------------------
+# Editors and operating systems
+# ------------------------------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
