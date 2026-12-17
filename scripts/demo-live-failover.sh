@@ -53,7 +53,7 @@ fi
 echo "${STATUS_JSON}" | python3 -m json.tool || echo "${STATUS_JSON}"
 
 # 2. Provision Sandbox
-step 2 "Auto-Provisioning Isolated Student Sandbox (${TEAM})"
+step 2 "Provisioning an isolated sandbox (${TEAM})"
 PROVISION_RESP=$(curl -fsS -X POST "${AUTH_HEADER[@]}" \
     -H "Content-Type: application/json" \
     -d "{\"team\":\"${TEAM}\",\"ttl\":3600}" \

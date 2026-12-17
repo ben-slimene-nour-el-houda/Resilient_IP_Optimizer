@@ -69,7 +69,6 @@ func CreateSecurityGroups(ctx *pulumi.Context, cfg *Config) (*SecurityOutputs, e
 		return nil, fmt.Errorf("failed to create sg-gateway VRRP rule: %w", err)
 	}
 
-
 	// 2. sg-sandbox: gateway-only ingress and explicit DNS/web/gateway egress.
 	sgSandbox, err := networking.NewSecGroup(ctx, "sg-sandbox", &networking.SecGroupArgs{
 		Name:               pulumi.String("sg-sandbox"),

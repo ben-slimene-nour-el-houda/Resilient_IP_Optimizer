@@ -13,13 +13,13 @@ func main() {
 			return fmt.Errorf("config load error: %w", err)
 		}
 
-		// Phase 1: Networks and Subnets
+		// Step 1: Networks and Subnets
 		nets, err := CreateNetworks(ctx, cfg)
 		if err != nil {
 			return fmt.Errorf("networks creation error: %w", err)
 		}
 
-		// Export Phase 1 network IDs
+		// Export Step 1 network IDs
 		ctx.Export("edgeNetworkId", nets.EdgeNetwork.ID())
 		ctx.Export("edgeSubnetId", nets.EdgeSubnet.ID())
 		ctx.Export("sandboxNetworkId", nets.SandboxNetwork.ID())
@@ -27,7 +27,7 @@ func main() {
 		ctx.Export("mgmtNetworkId", nets.MgmtNetwork.ID())
 		ctx.Export("mgmtSubnetId", nets.MgmtSubnet.ID())
 
-		// Phase 2: Router and Floating / Public Gateway IP
+		// Step 2: Router and Floating / Public Gateway IP
 		routerOut, err := CreateRouter(ctx, cfg, nets.EdgeSubnet)
 		if err != nil {
 			return fmt.Errorf("router creation error: %w", err)
@@ -35,24 +35,24 @@ func main() {
 
 		fipOut := ResolvePublicIP(routerOut.ExternalIP)
 
-		// Export Phase 2 IDs and IP address
+		// Export Step 2 IDs and IP address
 		ctx.Export("routerId", routerOut.Router.ID())
 		ctx.Export("routerInterfaceId", routerOut.RouterInterface.ID())
 		ctx.Export("floatingIpAddress", fipOut.Address)
 
-		// Phase 3: Security Groups
+		// Step 3: Security Groups
 		secOut, err := CreateSecurityGroups(ctx, cfg)
 		if err != nil {
 			return fmt.Errorf("security groups creation error: %w", err)
 		}
 
-		// Export Phase 3 Security Group IDs
+		// Export Step 3 Security Group IDs
 		ctx.Export("gatewaySecGroupId", secOut.GatewaySecGroup.ID())
 		ctx.Export("sandboxSecGroupId", secOut.SandboxSecGroup.ID())
 		ctx.Export("mgmtSecGroupId", secOut.MgmtSecGroup.ID())
 		ctx.Export("controlPlaneSecGroupId", secOut.ControlPlaneSecGroup.ID())
 
-		// Phase 4: VIP Port, Server Group & Gateway Ports
+		// Step 4: VIP Port, Server Group & Gateway Ports
 		vipOut, err := CreateVIPPort(ctx, nets.EdgeNetwork, nets.EdgeSubnet)
 		if err != nil {
 			return fmt.Errorf("VIP port creation error: %w", err)
@@ -68,7 +68,7 @@ func main() {
 			return fmt.Errorf("gateway ports creation error: %w", err)
 		}
 
-		// Export Phase 4 Outputs
+		// Export Step 4 Outputs
 		ctx.Export("vipPortId", vipOut.VIPPort.ID())
 		ctx.Export("vipAddress", vipOut.VIPAddress)
 		ctx.Export("serverGroupId", serverGroup.ID())
@@ -87,7 +87,7 @@ func main() {
 		ctx.Export("gw2EdgeIp", gwPorts.GW2EdgeIP)
 		ctx.Export("gw2SandboxIp", gwPorts.GW2SandboxIP)
 
-		// Phase 5: Gateway Instances & Bastion VM
+		// Step 5: Gateway Instances & Bastion VM
 		gwInstances, err := CreateGatewayInstances(ctx, cfg, gwPorts)
 		if err != nil {
 			return fmt.Errorf("gateway instances creation error: %w", err)
@@ -98,7 +98,7 @@ func main() {
 			return fmt.Errorf("bastion creation error: %w", err)
 		}
 
-		// Export Phase 5 Outputs
+		// Export Step 5 Outputs
 		ctx.Export("keypairName", gwInstances.Keypair.Name)
 		ctx.Export("publicKey", gwInstances.Keypair.PublicKey)
 		ctx.Export("privateKey", pulumi.ToSecret(gwInstances.Keypair.PrivateKey))
@@ -110,13 +110,13 @@ func main() {
 		ctx.Export("bastionMgmtIp", bastionOut.MgmtIP)
 		ctx.Export("bastionEdgeIp", bastionOut.EdgeIP)
 
-		// Phase 7: Team Sandbox Instances (team1, team2)
+		// Step 6: Team Sandbox Instances (team1, team2)
 		teamSandboxes, err := CreateTeamSandboxes(ctx, cfg, nets, secOut, gwInstances.Keypair)
 		if err != nil {
 			return fmt.Errorf("team sandboxes creation error: %w", err)
 		}
 
-		// Export Phase 7 Outputs
+		// Export Step 6 Outputs
 		ctx.Export("team1InstanceId", teamSandboxes.Team1Instance.ID())
 		ctx.Export("team1Ip", teamSandboxes.Team1IP)
 		ctx.Export("team2InstanceId", teamSandboxes.Team2Instance.ID())

@@ -435,11 +435,11 @@ func TestValidateRoutingDomain(t *testing.T) {
 		{"trailing dot", "sandbox.example.com.", true},
 		{"leading hyphen", "-sandbox.example.com", true},
 		{"trailing hyphen", "sandbox.example.com-", true},
-		{"spaces in domain", "cstam .felcloud.tn", true},
-		{"uppercase characters", "CSTAM.felcloud.tn", true},
+		{"spaces in domain", "sandbox .example.com", true},
+		{"uppercase characters", "SANDBOX.example.com", true},
 		{"newline injection", "x.com\n  http-request deny", true},
 		{"semicolon injection", "x.com; drop table", true},
-		{"64-char label (>63 chars)", strings.Repeat("a", 64) + ".felcloud.tn", true},
+		{"64-char label (>63 chars)", strings.Repeat("a", 64) + ".example.com", true},
 		{"191-char total (>190 chars)", strings.Repeat("a.", 94) + "tnx", true},
 	}
 

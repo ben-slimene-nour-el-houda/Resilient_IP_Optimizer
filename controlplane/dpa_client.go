@@ -2,18 +2,24 @@ package main
 
 // dpa_client.go — HAProxy Data Plane API (DPA) v3 client
 //
-// Replaces the Ansible haproxy-transaction.yml playbook.
-// For each gateway it:
-//   1. Opens a DPA transaction  (POST /v3/services/haproxy/transactions)
-//   2. Pushes the raw config    (PUT  /v3/services/haproxy/configuration/raw?transaction_id=…)
-//   3. Commits the transaction  (PUT  /v3/services/haproxy/transactions/{id})
+// Deploys a complete haproxy.cfg to each gateway. For each gateway it:
+//   1. Reads the current configuration version
+//      (GET  /v3/services/haproxy/configuration/version)
+//   2. Validates the candidate configuration
+//      (POST /v3/services/haproxy/configuration/raw?version=…&only_validate=true)
+//   3. Applies it, retrying once on a version conflict
+//      (POST /v3/services/haproxy/configuration/raw?version=…)
+// The Ansible playbook haproxy-transaction.yml is the fallback.
 //
-// Env vars (all optional — sane defaults for the felcloud lab):
+// The API is reached over plain HTTP on the management network with basic
+// authentication; sg-management only admits the control-plane address.
+//
+// Environment:
 //   DPA_PORT              (default: 5555)
 //   DPA_USER              (default: admin)
-//   DPA_PASS              DPA password — must be set in production
+//   DPA_PASS              required for DPA deploys
 //   DPA_TIMEOUT_SECONDS   per-request timeout (default: 30)
-//   DPA_SKIP_VERIFY       set "true" to skip TLS verification (http only in lab)
+//   GW1_MGMT_IP, GW2_MGMT_IP  gateway management addresses
 
 import (
 	"bytes"

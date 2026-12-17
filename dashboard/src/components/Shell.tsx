@@ -180,37 +180,37 @@ function SidebarFailoverStatus() {
 
 function SidebarCapabilityBadges() {
   return (
-    <div className="sidebar-bonuses-card" aria-label="Edge capabilities">
-      <div className="sidebar-bonuses-head">
+    <div className="sidebar-capabilities-card" aria-label="Edge capabilities">
+      <div className="sidebar-capabilities-head">
         <span>Edge capabilities</span>
       </div>
-      <div className="sidebar-bonus-badges-list">
+      <div className="sidebar-capability-list">
         <span
-          className="sidebar-bonus-pill bonus-green"
+          className="sidebar-capability-pill capability-green"
           title="HTTPS termination on the gateways for the routing domain"
         >
           SSL/TLS
         </span>
         <span
-          className="sidebar-bonus-pill"
+          className="sidebar-capability-pill"
           title="Per-client limit: more than 100 requests in 10 s returns HTTP 429"
         >
           Rate limiting
         </span>
         <span
-          className="sidebar-bonus-pill bonus-purple"
+          className="sidebar-capability-pill capability-purple"
           title="Custom domains mapped to sandbox backends by Host header"
         >
           Custom domain
         </span>
         <span
-          className="sidebar-bonus-pill bonus-amber"
+          className="sidebar-capability-pill capability-amber"
           title="Graceful 503 maintenance page fallback"
         >
           Maintenance page
         </span>
         <span
-          className="sidebar-bonus-pill bonus-green"
+          className="sidebar-capability-pill capability-green"
           title="OpenStack instances, Pulumi and Heat templates, optional Designate DNS"
         >
           OpenStack-native

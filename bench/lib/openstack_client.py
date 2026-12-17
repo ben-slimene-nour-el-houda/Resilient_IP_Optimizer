@@ -1,6 +1,6 @@
 """
 bench.lib.openstack_client — Helper utilities for OpenStack CLI/SDK interactions.
-Enforces the CSTAM safety rule: only ever query/clean resources with prefix 'bench-'.
+Enforces the benchmark safety rule: only ever query/clean resources with prefix 'bench-'.
 """
 
 import json

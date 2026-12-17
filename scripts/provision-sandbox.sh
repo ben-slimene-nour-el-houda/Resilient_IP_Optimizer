@@ -14,7 +14,7 @@
 #   PORT                   (Optional) Target port for the sandbox HTTP service (default: 80).
 #
 # Usage:
-#   ./scripts/provision-sandbox.sh student-42
+#   ./scripts/provision-sandbox.sh team-42
 # ==============================================================================
 set -Eeuo pipefail
 

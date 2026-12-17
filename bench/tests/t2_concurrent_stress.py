@@ -34,7 +34,7 @@ BASE = Path(__file__).resolve().parents[1]
 RAW = BASE / "results" / "raw"
 CHARTS = BASE / "results" / "charts"
 LEVELS = [3, 5, 10, 15]
-PROTECTED = {"team1", "team2", "live-demo", "jury-demo", "gateways", "bastion"}
+PROTECTED = {"team1", "team2", "live-demo", "gateways", "bastion"}
 TIMEOUT = 420.0
 WINDOW = "5"
 BASELINE_BACKENDS = {"default_maintenance", "team1_backend", "team2_backend"}
@@ -938,7 +938,7 @@ async def run(cfg, smoke=False, bursts=None, skip_pool=False):
                 try:
                     command = ("sudo haproxy -c -f /etc/haproxy/haproxy.cfg && "
                                "printf 'BASELINE_BACKENDS=' && "
-                               "grep -Ec '^backend (team1|team2|live-demo|jury-demo)_backend$' /etc/haproxy/haproxy.cfg")
+                               "grep -Ec '^backend (team1|team2|live-demo)_backend$' /etc/haproxy/haproxy.cfg")
                     observed = await ssh_remote(cfg, cfg["safety_gates"]["allowed_gateway_hosts"]["primary" if label == "gw1" else "standby"], command)
                     match = re.search(r"BASELINE_BACKENDS=(\d+)", observed)
                     final.setdefault("gateway_validation", {})[label] = {"output": observed.strip(),

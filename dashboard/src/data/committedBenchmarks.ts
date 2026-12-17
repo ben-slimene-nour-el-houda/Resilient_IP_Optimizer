@@ -218,7 +218,12 @@ export const COMMITTED_BENCHMARK_SUITES: CommittedBenchmarkSuite[] = [
         origin: 'imported',
         started_at: '2026-10-18T21:53:36Z',
         finished_at: '2026-10-18T21:56:00Z',
-        parameters: { dataset: 'Dataset B', quarantine_seconds: 60, short_phase_cycles: 20, default_phase_cycles: 3 },
+        parameters: {
+          dataset: 'Dataset B',
+          quarantine_seconds: 60,
+          short_phase_cycles: 20,
+          default_phase_cycles: 3,
+        },
         metrics: {
           attempted: 20,
           succeeded: 20,
@@ -236,7 +241,12 @@ export const COMMITTED_BENCHMARK_SUITES: CommittedBenchmarkSuite[] = [
         origin: 'imported',
         started_at: '2026-10-18T21:47:46Z',
         finished_at: '2026-10-18T21:50:00Z',
-        parameters: { dataset: 'Dataset A', quarantine_seconds: 60, short_phase_cycles: 2, default_phase_cycles: 1 },
+        parameters: {
+          dataset: 'Dataset A',
+          quarantine_seconds: 60,
+          short_phase_cycles: 2,
+          default_phase_cycles: 1,
+        },
         metrics: {
           attempted: 2,
           succeeded: 2,
@@ -244,7 +254,8 @@ export const COMMITTED_BENCHMARK_SUITES: CommittedBenchmarkSuite[] = [
           p50_ms: 2207,
           p95_ms: 2207,
         },
-        output: 'Smoke run: 2/2 short-quarantine cycles returned to the free pool in 2.2 s; the default cycle was held for the 60 s quarantine.',
+        output:
+          'Smoke run: 2/2 short-quarantine cycles returned to the free pool in 2.2 s; the default cycle was held for the 60 s quarantine.',
       },
     ],
   },

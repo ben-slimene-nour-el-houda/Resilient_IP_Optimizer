@@ -176,18 +176,18 @@ export function Routes() {
           </button>
         }
       />
-      <div className="bonus-feature-strip" aria-label="Routing architecture capabilities">
-        <span className="bonus-strip-item">
+      <div className="capability-strip" aria-label="Routing architecture capabilities">
+        <span className="capability-strip-item">
           <span className="dot-positive" />
           <strong>L7 MicroVM Routes:</strong> {totalRoutes} active
         </span>
-        <span className="bonus-strip-sep">·</span>
-        <span className="bonus-strip-item">
+        <span className="capability-strip-sep">·</span>
+        <span className="capability-strip-item">
           <span className={customCount > 0 ? 'dot-positive' : 'dot-neutral'} />
           <strong>Custom Domains:</strong> {customCount} {customCount === 1 ? 'domain' : 'domains'}
         </span>
-        <span className="bonus-strip-sep">·</span>
-        <span className="bonus-strip-item">
+        <span className="capability-strip-sep">·</span>
+        <span className="capability-strip-item">
           <span className={tlsCount > 0 ? 'dot-positive' : 'dot-neutral'} />
           <strong>TLS 1.3 Valid:</strong> {tlsCount} verified
         </span>
