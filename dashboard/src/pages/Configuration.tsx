@@ -21,7 +21,6 @@ import { downloadJsonEvidence } from '../lib/evidence';
 import { newKey } from '../lib/format';
 import { useOperations, type VerifyResult } from '../operations/OperationsProvider';
 
-
 type Verb = 'validate' | 'deploy' | 'rollback';
 
 export function Configuration() {
@@ -43,7 +42,9 @@ export function Configuration() {
     const start = Date.now();
     try {
       const active = list.find((c) => c.deployment.status === 'deployed') ?? list[0];
-      const op = active ? await api.configurations.validate(active.id, newKey()).catch(() => null) : null;
+      const op = active
+        ? await api.configurations.validate(active.id, newKey()).catch(() => null)
+        : null;
       const res: ConfigGeneration | null = op && op.kind === 'done' ? op.result : null;
       const elapsed = Math.max(18, Date.now() - start);
       const isReal = Boolean(res?.validation?.message || res?.diff);
@@ -149,23 +150,34 @@ export function Configuration() {
               ))}
 
               {/* Atomic rollback flow and verification */}
-              <section className="card rollback-visual-card" aria-label="Atomic rollback verification">
+              <section
+                className="card rollback-visual-card"
+                aria-label="Atomic rollback verification"
+              >
                 <div className="rollback-header row spread">
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <h2 className="section-title" style={{ margin: 0 }}>Atomic Hot-Reload & Rollback Verification</h2>
+                      <h2 className="section-title" style={{ margin: 0 }}>
+                        Atomic Hot-Reload & Rollback Verification
+                      </h2>
                     </div>
                     <p className="muted" style={{ margin: '4px 0 0 0' }}>
-                      HAProxy pre-flight syntax check ensures bad candidate configurations never touch active proxy daemons.
+                      HAProxy pre-flight syntax check ensures bad candidate configurations never
+                      touch active proxy daemons.
                     </p>
                   </div>
                   <div className="row" style={{ gap: '10px' }}>
                     <div className="rollback-stats-pill font-mono">
-                      <span className={valTestResult ? 'dot-positive' : 'dot-neutral'} aria-hidden />
+                      <span
+                        className={valTestResult ? 'dot-positive' : 'dot-neutral'}
+                        aria-hidden
+                      />
                       <span>
                         Measured rollback time:{' '}
                         <strong>
-                          {valTestResult ? `${valTestResult.rejectionTimeMs} ms` : 'Not measured in this session'}
+                          {valTestResult
+                            ? `${valTestResult.rejectionTimeMs} ms`
+                            : 'Not measured in this session'}
                         </strong>
                       </span>
                     </div>
@@ -175,29 +187,51 @@ export function Configuration() {
                       disabled={valTestPending}
                       onClick={() => void handleTestCandidateRollback(list)}
                     >
-                      {valTestPending ? 'Validating candidate…' : 'Test Candidate Validation & Rollback'}
+                      {valTestPending
+                        ? 'Validating candidate…'
+                        : 'Test Candidate Validation & Rollback'}
                     </button>
                   </div>
                 </div>
 
                 {valTestResult && (
-                  <div className="validator-feedback-box" style={{ margin: '12px 0', padding: '10px 14px', background: 'var(--bg)', borderRadius: '6px' }}>
+                  <div
+                    className="validator-feedback-box"
+                    style={{
+                      margin: '12px 0',
+                      padding: '10px 14px',
+                      background: 'var(--bg)',
+                      borderRadius: '6px',
+                    }}
+                  >
                     <div className="row spread" style={{ marginBottom: '6px' }}>
-                      <span className="status-badge status-badge-failed font-mono" style={{ fontSize: '11px' }}>
+                      <span
+                        className="status-badge status-badge-failed font-mono"
+                        style={{ fontSize: '11px' }}
+                      >
                         CANDIDATE REJECTED IN {valTestResult.rejectionTimeMs} ms
                       </span>
                       <span className="muted font-mono" style={{ fontSize: '12px' }}>
-                        Active configuration remained at <strong>Generation {valTestResult.activeGen}</strong>
+                        Active configuration remained at{' '}
+                        <strong>Generation {valTestResult.activeGen}</strong>
                       </span>
                     </div>
-                    <pre className="font-mono validator-stderr" tabIndex={0} aria-label="Validator stderr" style={{ margin: 0, fontSize: '12px', maxHeight: '100px' }}>
+                    <pre
+                      className="font-mono validator-stderr"
+                      tabIndex={0}
+                      aria-label="Validator stderr"
+                      style={{ margin: 0, fontSize: '12px', maxHeight: '100px' }}
+                    >
                       {valTestResult.validatorOutput}
                     </pre>
                   </div>
                 )}
 
                 {(() => {
-                  const activeGen = list.find((c) => c.deployment.status === 'deployed')?.generation ?? list[0]?.generation ?? 1;
+                  const activeGen =
+                    list.find((c) => c.deployment.status === 'deployed')?.generation ??
+                    list[0]?.generation ??
+                    1;
                   const candidateGen = activeGen + 1;
                   return (
                     <div className="rollback-diff-grid">
@@ -205,15 +239,23 @@ export function Configuration() {
                         <div className="diff-panel-head">
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                             <span className="diff-title">Candidate Generation (Rejected)</span>
-                              <span className="badge badge-neutral" style={{ fontSize: '11px', padding: '1px 6px' }}>
-                                Illustrative
-                              </span>
+                            <span
+                              className="badge badge-neutral"
+                              style={{ fontSize: '11px', padding: '1px 6px' }}
+                            >
+                              Illustrative
+                            </span>
                           </div>
                           <span className="diff-badge-rejected">SYNTAX ERROR — REJECTED</span>
                         </div>
-                        <pre className="diff-code font-mono" tabIndex={0} aria-label="Rejected candidate diff">
+                        <pre
+                          className="diff-code font-mono"
+                          tabIndex={0}
+                          aria-label="Rejected candidate diff"
+                        >
                           <code>
-{valTestResult?.diff ?? `--- haproxy.cfg.active (Generation ${activeGen})
+                            {valTestResult?.diff ??
+                              `--- haproxy.cfg.active (Generation ${activeGen})
 +++ haproxy.cfg.candidate (Generation ${candidateGen} - Rejected)
 @@ -18,7 +18,7 @@
  frontend felcloud_http_in
@@ -229,7 +271,8 @@ export function Configuration() {
                           </code>
                         </pre>
                         <div className="diff-footer diff-footer-rejected font-mono">
-                          <code>haproxy -c -f /tmp/candidate.cfg</code> returned exit code 1 (validation failed, reload aborted)
+                          <code>haproxy -c -f /tmp/candidate.cfg</code> returned exit code 1
+                          (validation failed, reload aborted)
                         </div>
                       </div>
 
@@ -237,15 +280,22 @@ export function Configuration() {
                         <div className="diff-panel-head">
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                             <span className="diff-title">Active Generation (Known Good)</span>
-                            <span className="badge badge-neutral" style={{ fontSize: '11px', padding: '1px 6px' }}>
+                            <span
+                              className="badge badge-neutral"
+                              style={{ fontSize: '11px', padding: '1px 6px' }}
+                            >
                               Illustrative
                             </span>
                           </div>
                           <span className="diff-badge-restored">ACTIVE — UNTOUCHED</span>
                         </div>
-                        <pre className="diff-code font-mono" tabIndex={0} aria-label="Active generation configuration">
+                        <pre
+                          className="diff-code font-mono"
+                          tabIndex={0}
+                          aria-label="Active generation configuration"
+                        >
                           <code>
-{`# Active HAProxy Generation ${activeGen} (Checksum verified)
+                            {`# Active HAProxy Generation ${activeGen} (Checksum verified)
 frontend felcloud_http_in
     bind 10.20.20.246:80
     mode http
@@ -259,7 +309,8 @@ backend felcloud_sandboxes
                           </code>
                         </pre>
                         <div className="diff-footer diff-footer-restored font-mono">
-                          Active worker PID preserved via <code>haproxy -W -S</code> (socket handover maintained)
+                          Active worker PID preserved via <code>haproxy -W -S</code> (socket
+                          handover maintained)
                         </div>
                       </div>
                     </div>

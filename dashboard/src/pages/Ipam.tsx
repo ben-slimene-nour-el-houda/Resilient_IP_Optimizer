@@ -29,7 +29,6 @@ import { newKey } from '../lib/format';
 import { getTelemetryBuffer, recordTelemetryPoint } from '../lib/telemetry';
 import { useOperations } from '../operations/OperationsProvider';
 
-
 const STATE_OPTIONS = [
   { value: '', label: 'All states' },
   { value: 'allocated', label: 'Allocated' },
@@ -89,7 +88,10 @@ export function Ipam() {
       render: (l) =>
         l.state === 'quarantined' ? (
           <span className="quarantine-trail" title="Released at sandbox teardown">
-            <span className="status-badge status-badge-warning" style={{ fontSize: '11px', padding: '1px 6px' }}>
+            <span
+              className="status-badge status-badge-warning"
+              style={{ fontSize: '11px', padding: '1px 6px' }}
+            >
               Released at teardown
             </span>
             {l.sandbox_name && (
@@ -99,7 +101,7 @@ export function Ipam() {
             )}
           </span>
         ) : (
-          l.sandbox_name ?? <span className="muted">—</span>
+          (l.sandbox_name ?? <span className="muted">—</span>)
         ),
     },
     { key: 'alloc', header: 'Allocated', render: (l) => <Timestamp value={l.allocated_at} /> },
@@ -216,20 +218,22 @@ export function Ipam() {
             const freePct = Math.max(0, (s.free / total) * 100);
 
             // Real 254 host addresses from backend poolMap or generated with live leases
-            const cells: PoolCell[] = poolMap.data?.cells ?? Array.from({ length: 254 }, (_, i) => {
-              const host = i + 1;
-              const ip = `10.20.30.${host}`;
-              const match = leases.data?.items.find((l) => l.ip === ip);
-              return {
-                ip,
-                host,
-                state: (match?.state as 'allocated' | 'quarantined' | 'free') ?? 'free',
-                entity: match?.sandbox_name ?? undefined,
-                id: match?.id,
-                allocated_at: match?.allocated_at ?? undefined,
-                until: match?.until ?? undefined,
-              };
-            });
+            const cells: PoolCell[] =
+              poolMap.data?.cells ??
+              Array.from({ length: 254 }, (_, i) => {
+                const host = i + 1;
+                const ip = `10.20.30.${host}`;
+                const match = leases.data?.items.find((l) => l.ip === ip);
+                return {
+                  ip,
+                  host,
+                  state: (match?.state as 'allocated' | 'quarantined' | 'free') ?? 'free',
+                  entity: match?.sandbox_name ?? undefined,
+                  id: match?.id,
+                  allocated_at: match?.allocated_at ?? undefined,
+                  until: match?.until ?? undefined,
+                };
+              });
 
             return (
               <div className="ipam-pool-vis">
@@ -283,10 +287,10 @@ export function Ipam() {
                       aria-label="IP pool cell grid"
                     >
                       {cells.map((c) => {
-                        const isMatch = q.trim() !== '' && (
-                          c.ip.includes(q.trim()) ||
-                          (c.entity && c.entity.toLowerCase().includes(q.trim().toLowerCase()))
-                        );
+                        const isMatch =
+                          q.trim() !== '' &&
+                          (c.ip.includes(q.trim()) ||
+                            (c.entity && c.entity.toLowerCase().includes(q.trim().toLowerCase())));
                         return (
                           <button
                             key={c.ip}
@@ -314,18 +318,42 @@ export function Ipam() {
                     </div>
 
                     {/* Live Address Inspector Panel */}
-                    <div className="ipam-cell-inspector" style={{ marginTop: '8px', padding: '8px 12px', background: 'var(--surface-muted)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border)', fontSize: '12px' }}>
+                    <div
+                      className="ipam-cell-inspector"
+                      style={{
+                        marginTop: '8px',
+                        padding: '8px 12px',
+                        background: 'var(--surface-muted)',
+                        borderRadius: 'var(--radius-sm)',
+                        border: '1px solid var(--border)',
+                        fontSize: '12px',
+                      }}
+                    >
                       {inspectedCell ? (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                          <span className="font-mono" style={{ fontWeight: 600 }}>{inspectedCell.ip}</span>
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                            flexWrap: 'wrap',
+                          }}
+                        >
+                          <span className="font-mono" style={{ fontWeight: 600 }}>
+                            {inspectedCell.ip}
+                          </span>
                           <span className="muted">·</span>
-                          <span className={`status-badge status-badge-${inspectedCell.state === 'allocated' ? 'success' : inspectedCell.state === 'quarantined' ? 'warning' : 'neutral'}`} style={{ fontSize: '11px', padding: '1px 6px' }}>
+                          <span
+                            className={`status-badge status-badge-${inspectedCell.state === 'allocated' ? 'success' : inspectedCell.state === 'quarantined' ? 'warning' : 'neutral'}`}
+                            style={{ fontSize: '11px', padding: '1px 6px' }}
+                          >
                             {inspectedCell.state.toUpperCase()}
                           </span>
                           {inspectedCell.entity && (
                             <>
                               <span className="muted">·</span>
-                              <span>Entity: <strong>{inspectedCell.entity}</strong></span>
+                              <span>
+                                Entity: <strong>{inspectedCell.entity}</strong>
+                              </span>
                             </>
                           )}
                           <span className="muted" style={{ marginLeft: 'auto', fontSize: '11px' }}>
@@ -334,7 +362,8 @@ export function Ipam() {
                         </div>
                       ) : (
                         <div className="muted" style={{ fontSize: '11px' }}>
-                          Hover or click any address cell above to inspect exact IPv4 host details, lease status, and sandbox owner.
+                          Hover or click any address cell above to inspect exact IPv4 host details,
+                          lease status, and sandbox owner.
                         </div>
                       )}
                     </div>
@@ -466,13 +495,8 @@ function PoolUsageChart({
 
   // If fewer than 2 points, show the current sample as baseline
   const usedTrend =
-    validPoints.length >= 2
-      ? validPoints.map((p) => p.allocatedIps)
-      : [allocated, allocated];
-  const freeTrend =
-    validPoints.length >= 2
-      ? validPoints.map((p) => p.freeIps)
-      : [free, free];
+    validPoints.length >= 2 ? validPoints.map((p) => p.allocatedIps) : [allocated, allocated];
+  const freeTrend = validPoints.length >= 2 ? validPoints.map((p) => p.freeIps) : [free, free];
 
   const usedPoints = usedTrend.map((d, i) => {
     const x = usedTrend.length === 1 ? 50 : (i / (usedTrend.length - 1)) * 100;
@@ -491,7 +515,8 @@ function PoolUsageChart({
         <div>
           <span className="pool-chart-title">Used vs Free IPs Over Time</span>
           <p className="muted" style={{ fontSize: '11px', margin: '2px 0 0 0' }}>
-            since console opened · {validPoints.length} polled sample{validPoints.length === 1 ? '' : 's'} in memory
+            since console opened · {validPoints.length} polled sample
+            {validPoints.length === 1 ? '' : 's'} in memory
           </p>
         </div>
         <div className="pool-chart-tags">
@@ -517,7 +542,8 @@ function PoolUsageChart({
             textAlign: 'center',
           }}
         >
-          Collecting telemetry buffer ({validPoints.length} of 3 samples polled)… Trend chart activates at 3 samples.
+          Collecting telemetry buffer ({validPoints.length} of 3 samples polled)… Trend chart
+          activates at 3 samples.
         </div>
       ) : (
         <div className="pool-chart-svg-wrap" style={{ height: `${height}px` }}>
@@ -537,7 +563,12 @@ function PoolUsageChart({
               d={`M 0,${height} L ${usedPoints.join(' L ')} L 100,${height} Z`}
               fill="rgba(37, 99, 235, 0.16)"
             />
-            <path d={`M ${usedPoints.join(' L ')}`} fill="none" stroke="#2563eb" strokeWidth="2.2" />
+            <path
+              d={`M ${usedPoints.join(' L ')}`}
+              fill="none"
+              stroke="#2563eb"
+              strokeWidth="2.2"
+            />
           </svg>
         </div>
       )}
@@ -554,11 +585,12 @@ function PoolUsageChart({
         <div className="churn-stat">
           <span className="churn-label">Telemetry Samples</span>
           <strong>
-            {validPoints.length < 3 ? `${validPoints.length} (buffering)` : `${validPoints.length} sample${validPoints.length === 1 ? '' : 's'}`}
+            {validPoints.length < 3
+              ? `${validPoints.length} (buffering)`
+              : `${validPoints.length} sample${validPoints.length === 1 ? '' : 's'}`}
           </strong>
         </div>
       </div>
     </div>
   );
 }
-

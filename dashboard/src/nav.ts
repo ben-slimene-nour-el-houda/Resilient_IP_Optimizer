@@ -27,7 +27,13 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/gateways', label: 'Gateways', icon: ServerCog, section: 'Operate' },
   { to: '/routes', label: 'Traffic & Routes', icon: Route, section: 'Operate' },
   { to: '/configuration', label: 'Configuration', icon: Settings2, section: 'Operate' },
-  { to: '/ipam', label: 'IP Address Management', shortLabel: 'IPAM', icon: Network, section: 'Insight' },
+  {
+    to: '/ipam',
+    label: 'IP Address Management',
+    shortLabel: 'IPAM',
+    icon: Network,
+    section: 'Insight',
+  },
   { to: '/observability', label: 'Observability', icon: Activity, section: 'Insight' },
   { to: '/benchmarks', label: 'Benchmarks', icon: Timer, section: 'Insight' },
 ];

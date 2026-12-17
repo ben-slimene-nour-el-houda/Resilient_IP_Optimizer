@@ -29,7 +29,8 @@ export function GatewayTopology({
       {lastFailover && (
         <div className="failover-banner" role="status" aria-live="polite">
           <span>
-            Failover verified in {lastFailover.duration} — VIP transferred to {lastFailover.ownerName}
+            Failover verified in {lastFailover.duration} — VIP transferred to{' '}
+            {lastFailover.ownerName}
             {lastFailover.probesFailed === 0
               ? ' with 0 lost requests'
               : lastFailover.probesFailed != null
@@ -53,11 +54,7 @@ export function GatewayTopology({
 
         {/* Dynamic SVG link lines between VIP and each gateway card */}
         <div className="topology-connector-strip" aria-hidden="true">
-          <svg
-            className="topology-connector-svg"
-            viewBox="0 0 100 36"
-            preserveAspectRatio="none"
-          >
+          <svg className="topology-connector-svg" viewBox="0 0 100 36" preserveAspectRatio="none">
             {view.gateways.map((g, idx) => {
               const targetX =
                 view.gateways.length === 1
@@ -89,39 +86,39 @@ export function GatewayTopology({
                 <h3 className="gateway-name">{g.name}</h3>
                 <StatusBadge status={g.role} />
               </header>
-                <dl className="kv">
-                  <dt>Virtual IP</dt>
-                  <dd>{g.owns_vip ? 'Owns the virtual IP' : 'Does not own the virtual IP'}</dd>
-                  <dt>HAProxy</dt>
-                  <dd>
-                    <StatusBadge status={g.haproxy.status} />
-                  </dd>
-                  <dt>Keepalived</dt>
-                  <dd>
-                    <StatusBadge status={g.keepalived.status} />
-                  </dd>
-                  {detailed && g.address && (
-                    <>
-                      <dt>Address</dt>
-                      <dd>
-                        <code>{g.address}</code>
-                      </dd>
-                    </>
-                  )}
-                  <dt>Last check</dt>
-                  <dd>
-                    <Timestamp value={g.last_check_at} />
-                  </dd>
-                  {detailed && (
-                    <>
-                      <dt style={{ display: 'flex', alignItems: 'center' }}>
-                        Config generation <GenerationTooltip />
-                      </dt>
-                      <dd>{g.config_generation ?? 'Not reported by API'}</dd>
-                    </>
-                  )}
-                </dl>
-              </article>
+              <dl className="kv">
+                <dt>Virtual IP</dt>
+                <dd>{g.owns_vip ? 'Owns the virtual IP' : 'Does not own the virtual IP'}</dd>
+                <dt>HAProxy</dt>
+                <dd>
+                  <StatusBadge status={g.haproxy.status} />
+                </dd>
+                <dt>Keepalived</dt>
+                <dd>
+                  <StatusBadge status={g.keepalived.status} />
+                </dd>
+                {detailed && g.address && (
+                  <>
+                    <dt>Address</dt>
+                    <dd>
+                      <code>{g.address}</code>
+                    </dd>
+                  </>
+                )}
+                <dt>Last check</dt>
+                <dd>
+                  <Timestamp value={g.last_check_at} />
+                </dd>
+                {detailed && (
+                  <>
+                    <dt style={{ display: 'flex', alignItems: 'center' }}>
+                      Config generation <GenerationTooltip />
+                    </dt>
+                    <dd>{g.config_generation ?? 'Not reported by API'}</dd>
+                  </>
+                )}
+              </dl>
+            </article>
           ))}
         </div>
       </div>
@@ -149,7 +146,9 @@ export function GatewayTopology({
                 <span className="step-time font-mono">Not reported</span>
               </div>
             </div>
-            <div className="timeline-arrow" aria-hidden>→</div>
+            <div className="timeline-arrow" aria-hidden>
+              →
+            </div>
             <div className="failover-step">
               <div className="step-icon-wrap step-icon-vrrp">
                 <Zap size={16} aria-hidden />
@@ -160,7 +159,9 @@ export function GatewayTopology({
                 <span className="step-time font-mono">Not reported</span>
               </div>
             </div>
-            <div className="timeline-arrow" aria-hidden>→</div>
+            <div className="timeline-arrow" aria-hidden>
+              →
+            </div>
             <div className="failover-step">
               <div className="step-icon-wrap step-icon-vip">
                 <Globe size={16} aria-hidden />
@@ -171,7 +172,9 @@ export function GatewayTopology({
                 <span className="step-time font-mono">Not reported</span>
               </div>
             </div>
-            <div className="timeline-arrow" aria-hidden>→</div>
+            <div className="timeline-arrow" aria-hidden>
+              →
+            </div>
             <div className="failover-step">
               <div className="step-icon-wrap step-icon-traffic">
                 <CheckCircle2 size={16} aria-hidden />
@@ -186,7 +189,8 @@ export function GatewayTopology({
         ) : (
           <div className="failover-empty-notice">
             <p className="muted" style={{ margin: 0, padding: '10px 0' }}>
-              No failover executed yet — see <strong>Live Drill</strong> to trigger Keepalived VRRP transition.
+              No failover executed yet — see <strong>Live Drill</strong> to trigger Keepalived VRRP
+              transition.
             </p>
           </div>
         )}

@@ -113,12 +113,14 @@ export function Overview() {
   if (health.isPending && !health.data) {
     return (
       <>
-        <PageHeader title="Overview" subtitle="Is the platform healthy, and what needs attention?" />
+        <PageHeader
+          title="Overview"
+          subtitle="Is the platform healthy, and what needs attention?"
+        />
         <LoadingSkeleton rows={5} label="Loading platform overview" />
       </>
     );
   }
-
 
   if (health.isError && !health.data) {
     return (
@@ -202,11 +204,7 @@ export function Overview() {
             {owner?.role && <StatusBadge status={owner.role} />}
           </div>
           <div className="hero-metric-number">
-            {owner ? (
-              <span>{owner.name}</span>
-            ) : (
-              <span className="muted">Not reported</span>
-            )}
+            {owner ? <span>{owner.name}</span> : <span className="muted">Not reported</span>}
           </div>
           <div className="hero-metric-sub">
             VIP: <code className="font-mono">{gateways.data?.vip.address ?? '—'}</code>
@@ -218,12 +216,18 @@ export function Overview() {
         <div className="hero-metric-card">
           <div className="hero-metric-top">
             <span className="hero-metric-label">Gateways</span>
-            <span className={`status-dot ${healthyGw === gw?.length ? 'dot-positive' : 'dot-warning'}`} aria-hidden />
+            <span
+              className={`status-dot ${healthyGw === gw?.length ? 'dot-positive' : 'dot-warning'}`}
+              aria-hidden
+            />
           </div>
           <div className="hero-metric-number font-mono">
             {healthyGw !== undefined && gw ? (
               <>
-                {healthyGw} <span style={{ fontSize: '20px', fontWeight: 500, color: 'var(--text-muted)' }}>/ {gw.length} up</span>
+                {healthyGw}{' '}
+                <span style={{ fontSize: '20px', fontWeight: 500, color: 'var(--text-muted)' }}>
+                  / {gw.length} up
+                </span>
               </>
             ) : (
               '—'
@@ -239,7 +243,10 @@ export function Overview() {
           <div className="hero-metric-top">
             <span className="hero-metric-label">Sandboxes</span>
             {failedSandboxes.data && failedSandboxes.data.total > 0 && (
-              <span className="status-badge status-badge-failed" style={{ fontSize: '11px', padding: '1px 6px' }}>
+              <span
+                className="status-badge status-badge-failed"
+                style={{ fontSize: '11px', padding: '1px 6px' }}
+              >
                 {failedSandboxes.data.total} Failed
               </span>
             )}
@@ -247,7 +254,10 @@ export function Overview() {
           <div className="hero-metric-number font-mono">
             {active.data ? (
               <>
-                {active.data.total} <span style={{ fontSize: '20px', fontWeight: 500, color: 'var(--text-muted)' }}>active</span>
+                {active.data.total}{' '}
+                <span style={{ fontSize: '20px', fontWeight: 500, color: 'var(--text-muted)' }}>
+                  active
+                </span>
               </>
             ) : (
               '—'
@@ -255,7 +265,9 @@ export function Overview() {
           </div>
           <div className="hero-metric-sub">
             {failedSandboxes.data && failedSandboxes.data.total > 0 ? (
-              <span className="text-critical font-bold">{failedSandboxes.data.total} failed provisioning</span>
+              <span className="text-critical font-bold">
+                {failedSandboxes.data.total} failed provisioning
+              </span>
             ) : (
               '0 provisioning failures'
             )}
@@ -273,7 +285,10 @@ export function Overview() {
           <div className="hero-metric-number font-mono">
             {pool.data ? (
               <>
-                {pool.data.free} <span style={{ fontSize: '20px', fontWeight: 500, color: 'var(--text-muted)' }}>free</span>
+                {pool.data.free}{' '}
+                <span style={{ fontSize: '20px', fontWeight: 500, color: 'var(--text-muted)' }}>
+                  free
+                </span>
               </>
             ) : (
               '—'
@@ -288,7 +303,9 @@ export function Overview() {
             />
           )}
           <div className="hero-metric-sub">
-            {pool.data ? `${pool.data.allocated} leased · ${pool.data.quarantined} quarantined` : '—'}
+            {pool.data
+              ? `${pool.data.allocated} leased · ${pool.data.quarantined} quarantined`
+              : '—'}
           </div>
         </div>
       </div>
@@ -323,9 +340,7 @@ export function Overview() {
                     <span key={c.name} className={`health-pill ${pillClass}`} role="listitem">
                       <span className={`status-dot ${dotClass}`} aria-hidden />
                       <strong>{c.name}</strong>
-                      <span className="muted">
-                        {c.detail ? `· ${c.detail}` : `· ${c.status}`}
-                      </span>
+                      <span className="muted">{c.detail ? `· ${c.detail}` : `· ${c.status}`}</span>
                     </span>
                   );
                 })}
@@ -346,7 +361,10 @@ export function Overview() {
                 <AlertTriangle size={16} />
               </span>
               <strong>Needs attention</strong>
-              <span className="badge badge-warning" style={{ fontSize: '11px', padding: '1px 7px' }}>
+              <span
+                className="badge badge-warning"
+                style={{ fontSize: '11px', padding: '1px 7px' }}
+              >
                 {attention.length}
               </span>
             </div>

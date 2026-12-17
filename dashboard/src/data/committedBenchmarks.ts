@@ -41,7 +41,8 @@ export const COMMITTED_BENCHMARK_SUITES: CommittedBenchmarkSuite[] = [
   {
     id: 't1_provisioning',
     name: 'T1: MicroVM Provisioning Latency',
-    description: 'Measures end-to-end sandbox creation from HTTP POST to first HTTP 200 via HAProxy.',
+    description:
+      'Measures end-to-end sandbox creation from HTTP POST to first HTTP 200 via HAProxy.',
     runs: [
       {
         id: 't1_provisioning_20261018T175400Z',
@@ -59,7 +60,8 @@ export const COMMITTED_BENCHMARK_SUITES: CommittedBenchmarkSuite[] = [
           p95_ms: 178104,
           p99_ms: 178104,
         },
-        output: 'Smoke run: 1/1 sandboxes reached first HTTP 200 in 178.1s. IPAM allocate: 216ms, DNS: 69ms.',
+        output:
+          'Smoke run: 1/1 sandboxes reached first HTTP 200 in 178.1s. IPAM allocate: 216ms, DNS: 69ms.',
       },
       {
         id: 't1_provisioning_20261018T133258Z',
@@ -77,14 +79,16 @@ export const COMMITTED_BENCHMARK_SUITES: CommittedBenchmarkSuite[] = [
           p95_ms: 234406,
           p99_ms: 245154,
         },
-        output: 'Sequential stress run: 27/30 succeeded (90.0% success rate, p50: 217.1s, p95: 234.4s). 3 runs failed during gateway_sync with context deadline exceeded.',
+        output:
+          'Sequential stress run: 27/30 succeeded (90.0% success rate, p50: 217.1s, p95: 234.4s). 3 runs failed during gateway_sync with context deadline exceeded.',
       },
     ],
   },
   {
     id: 't2_concurrent',
     name: 'T2: Concurrent Provisioning Burst',
-    description: 'Burst load evaluation testing serialized SQLite IPAM transactions and routing convergence.',
+    description:
+      'Burst load evaluation testing serialized SQLite IPAM transactions and routing convergence.',
     runs: [
       {
         id: 't2_concurrent_20261018T211200Z',
@@ -93,7 +97,11 @@ export const COMMITTED_BENCHMARK_SUITES: CommittedBenchmarkSuite[] = [
         origin: 'imported',
         started_at: '2026-10-18T21:12:00Z',
         finished_at: '2026-10-18T21:28:40Z',
-        parameters: { dataset: 'Dataset B (Burst Tiers 10 & 15)', burst_sizes: '10, 15', max_concurrent: 15 },
+        parameters: {
+          dataset: 'Dataset B (Burst Tiers 10 & 15)',
+          burst_sizes: '10, 15',
+          max_concurrent: 15,
+        },
         metrics: {
           attempted: 25,
           succeeded: 25,
@@ -101,7 +109,8 @@ export const COMMITTED_BENCHMARK_SUITES: CommittedBenchmarkSuite[] = [
           p50_ms: 214200,
           p95_ms: 247900,
         },
-        output: 'Burst tiers 10 and 15: 25/25 sandboxes provisioned concurrently with 0 IP collisions.',
+        output:
+          'Burst tiers 10 and 15: 25/25 sandboxes provisioned concurrently with 0 IP collisions.',
       },
       {
         id: 't2_concurrent_20261018T201509Z',
@@ -118,14 +127,16 @@ export const COMMITTED_BENCHMARK_SUITES: CommittedBenchmarkSuite[] = [
           p50_ms: 209107,
           p95_ms: 209304,
         },
-        output: 'Burst tiers 3, 5, 10 succeeded at 100%; tier 15 had 8 successes while 7 client requests timed out.',
+        output:
+          'Burst tiers 3, 5, 10 succeeded at 100%; tier 15 had 8 successes while 7 client requests timed out.',
       },
     ],
   },
   {
     id: 't3_failover',
     name: 'T3: VRRP Gateway Failover Recovery',
-    description: 'Keepalived heartbeat loss, secondary election, Gratuitous ARP broadcast, and HTTP traffic resumption.',
+    description:
+      'Keepalived heartbeat loss, secondary election, Gratuitous ARP broadcast, and HTTP traffic resumption.',
     scenarios: [
       {
         name: 'Baseline Probing',
@@ -135,12 +146,14 @@ export const COMMITTED_BENCHMARK_SUITES: CommittedBenchmarkSuite[] = [
       {
         name: 'stop_keepalived_gw1',
         status: 'COMPLETED',
-        detail: 'Bastion VIP failover in 1.13s (run 174949Z) and 1.36s (run 145556Z). WAN probe in 145556Z took 22.4s due to floating IP ARP delay.',
+        detail:
+          'Bastion VIP failover in 1.13s (run 174949Z) and 1.36s (run 145556Z). WAN probe in 145556Z took 22.4s due to floating IP ARP delay.',
       },
       {
         name: 'stop_haproxy_gw1',
         status: 'COMPLETED',
-        detail: 'Harness evaluated FAILED (detection took 5.56s–6.45s due to deployed 2s check interval; positive weight prevented preempt in preliminary run).',
+        detail:
+          'Harness evaluated FAILED (detection took 5.56s–6.45s due to deployed 2s check interval; positive weight prevented preempt in preliminary run).',
       },
       {
         name: 'Hard Stop Crash Scenario',
@@ -167,7 +180,8 @@ export const COMMITTED_BENCHMARK_SUITES: CommittedBenchmarkSuite[] = [
           failed: 1,
           failover_seconds: 1.13,
         },
-        output: 'stop_keepalived_gw1 passed in 1.13s WAN / 1.25s Bastion. stop_haproxy_gw1 took 5.56s/6.45s (>3s threshold) due to 2s check interval.',
+        output:
+          'stop_keepalived_gw1 passed in 1.13s WAN / 1.25s Bastion. stop_haproxy_gw1 took 5.56s/6.45s (>3s threshold) due to 2s check interval.',
       },
       {
         id: 't3_failover_20261019T145556Z',
@@ -186,14 +200,16 @@ export const COMMITTED_BENCHMARK_SUITES: CommittedBenchmarkSuite[] = [
           failed: 2,
           failover_seconds: 22.36,
         },
-        output: 'stop_keepalived_gw1 bastion failover took 1.36s, but WAN probe took 22.4s. stop_haproxy_gw1 failed to preempt due to positive weight.',
+        output:
+          'stop_keepalived_gw1 bastion failover took 1.36s, but WAN probe took 22.4s. stop_haproxy_gw1 failed to preempt due to positive weight.',
       },
     ],
   },
   {
     id: 't4_ip_recycling',
     name: 'T4: IPAM Recycling & Quarantine Cooldown',
-    description: 'Guarantees addresses enter cooldown after sandbox teardown and cannot be reassigned prematurely.',
+    description:
+      'Guarantees addresses enter cooldown after sandbox teardown and cannot be reassigned prematurely.',
     runs: [
       {
         id: 't4_ip_recycling_20261018T215336Z',
@@ -210,7 +226,8 @@ export const COMMITTED_BENCHMARK_SUITES: CommittedBenchmarkSuite[] = [
           p50_ms: 1870,
           p95_ms: 2120,
         },
-        output: 'Quarantine duration verified: addresses safely quarantined before clean reassignment.',
+        output:
+          'Quarantine duration verified: addresses safely quarantined before clean reassignment.',
       },
       {
         id: 't4_ip_recycling_20261018T214746Z',
@@ -249,14 +266,16 @@ export const COMMITTED_BENCHMARK_SUITES: CommittedBenchmarkSuite[] = [
           succeeded: 2,
           failed: 3,
         },
-        output: 'Harness evaluated FAILED: 3 preflight rows were stuck in TEARDOWN_FAILED; 3/5 sandboxes missed rapid quarantine polling window.',
+        output:
+          'Harness evaluated FAILED: 3 preflight rows were stuck in TEARDOWN_FAILED; 3/5 sandboxes missed rapid quarantine polling window.',
       },
     ],
   },
   {
     id: 't6_reload_rollback',
     name: 'T6: Atomic Configuration Reload & Rollback',
-    description: 'Hot-reloads HAProxy with zero dropped sockets and auto-rolls back invalid configs.',
+    description:
+      'Hot-reloads HAProxy with zero dropped sockets and auto-rolls back invalid configs.',
     runs: [
       {
         id: 't6_reload_rollback_20261019T142804Z',
@@ -273,7 +292,8 @@ export const COMMITTED_BENCHMARK_SUITES: CommittedBenchmarkSuite[] = [
           p50_ms: 12621,
           p95_ms: 12850,
         },
-        output: 'Harness evaluated FAILED (rollback_under_1_second: false): 5/5 syncs had 0 probe drops; rollbacks took ~12.6s (includes 5s post-rollback health verification window).',
+        output:
+          'Harness evaluated FAILED (rollback_under_1_second: false): 5/5 syncs had 0 probe drops; rollbacks took ~12.6s (includes 5s post-rollback health verification window).',
       },
       {
         id: 't6_reload_rollback_20261019T142508Z',
@@ -290,14 +310,16 @@ export const COMMITTED_BENCHMARK_SUITES: CommittedBenchmarkSuite[] = [
           p50_ms: 9414,
           p95_ms: 9414,
         },
-        output: 'Harness evaluated FAILED (rollback_under_1_second: false): single-node rollback took 9.4s (includes 5s health soak window).',
+        output:
+          'Harness evaluated FAILED (rollback_under_1_second: false): single-node rollback took 9.4s (includes 5s health soak window).',
       },
     ],
   },
   {
     id: 't7_isolation',
     name: 'T7: Multi-Tenant Network Isolation',
-    description: 'Verifies OpenStack Neutron security group boundaries and tenant sandbox isolation.',
+    description:
+      'Verifies OpenStack Neutron security group boundaries and tenant sandbox isolation.',
     runs: [
       {
         id: 't7_isolation_20261019T133840Z',
@@ -312,7 +334,8 @@ export const COMMITTED_BENCHMARK_SUITES: CommittedBenchmarkSuite[] = [
           succeeded: 22,
           failed: 2,
         },
-        output: 'Harness evaluated FAILED: inter-sandbox lateral movement blocked, but 2 forbidden open connections detected (gw1:22 and gw2:22 open on sandbox interface).',
+        output:
+          'Harness evaluated FAILED: inter-sandbox lateral movement blocked, but 2 forbidden open connections detected (gw1:22 and gw2:22 open on sandbox interface).',
       },
     ],
   },

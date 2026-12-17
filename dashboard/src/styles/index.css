@@ -28,10 +28,10 @@
   --neutral-soft: #f1f5f9;
   /* Sidebar */
   --sidebar-bg: #0f1b3d;
-  --sidebar-text: rgba(255,255,255,0.75);
+  --sidebar-text: rgba(255, 255, 255, 0.75);
   --sidebar-text-active: #ffffff;
-  --sidebar-active-bg: rgba(255,255,255,0.12);
-  --sidebar-hover-bg: rgba(255,255,255,0.07);
+  --sidebar-active-bg: rgba(255, 255, 255, 0.12);
+  --sidebar-hover-bg: rgba(255, 255, 255, 0.07);
   --radius: 14px;
   --radius-sm: 10px;
   --shadow: 0 1px 3px rgb(15 23 42 / 0.06), 0 4px 16px rgb(15 23 42 / 0.06);
@@ -220,15 +220,15 @@ select {
 }
 .brand-sub {
   font-size: 12px;
-  color: rgba(255,255,255,0.5);
+  color: rgba(255, 255, 255, 0.5);
 }
 .env-badge {
   align-self: flex-start;
   font-size: 12px;
   padding: 2px 10px;
   border-radius: 999px;
-  background: rgba(255,255,255,0.12);
-  color: rgba(255,255,255,0.7);
+  background: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.7);
   font-weight: 600;
 }
 .nav-list {
@@ -1293,7 +1293,9 @@ code.text-nowrap {
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  transition: color 0.15s ease, transform 0.15s ease;
+  transition:
+    color 0.15s ease,
+    transform 0.15s ease;
 }
 .tooltip-trigger-btn:hover {
   color: var(--primary);
@@ -1327,8 +1329,14 @@ code.text-nowrap {
   transform: translateX(-50%) translateY(6px);
 }
 @keyframes tooltipFadeIn {
-  from { opacity: 0; transform: translateX(-50%) translateY(0); }
-  to { opacity: 1; transform: translateX(-50%) translateY(-6px); }
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(0);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(-6px);
+  }
 }
 
 /* ==========================================================================
@@ -1399,13 +1407,25 @@ code.text-nowrap {
   animation: livePulse 2s ease-in-out infinite;
 }
 @keyframes livePulse {
-  0% { transform: scale(0.95); opacity: 0.8; }
-  50% { transform: scale(1.4); opacity: 1; box-shadow: 0 0 8px currentColor; }
-  100% { transform: scale(0.95); opacity: 0.8; }
+  0% {
+    transform: scale(0.95);
+    opacity: 0.8;
+  }
+  50% {
+    transform: scale(1.4);
+    opacity: 1;
+    box-shadow: 0 0 8px currentColor;
+  }
+  100% {
+    transform: scale(0.95);
+    opacity: 0.8;
+  }
 }
 .theme-toggle-btn {
   color: var(--text-muted);
-  transition: color 0.2s, background-color 0.2s;
+  transition:
+    color 0.2s,
+    background-color 0.2s;
 }
 .theme-toggle-btn:hover {
   color: var(--primary);
@@ -1436,8 +1456,14 @@ code.text-nowrap {
   animation: slideDownFade 0.35s ease-out;
 }
 @keyframes slideDownFade {
-  from { opacity: 0; transform: translateY(-8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 .failover-banner-timer {
   background: var(--primary);
@@ -1467,7 +1493,9 @@ code.text-nowrap {
 .link-line {
   stroke-width: 2px;
   fill: none !important;
-  transition: stroke 0.3s ease, opacity 0.3s ease;
+  transition:
+    stroke 0.3s ease,
+    opacity 0.3s ease;
 }
 .link-line.active {
   stroke: var(--primary);
@@ -1522,7 +1550,9 @@ code.text-nowrap {
   position: relative;
   overflow: hidden;
   box-shadow: var(--shadow);
-  transition: transform 0.2s ease, border-color 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease;
 }
 .hero-stat-card:hover {
   transform: translateY(-2px);
@@ -1680,7 +1710,7 @@ code.text-nowrap {
 .ipam-grid-cell:hover {
   transform: scale(1.6);
   z-index: 10;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
 }
 .cell-allocated {
   background-color: var(--primary);
@@ -1821,9 +1851,15 @@ code.text-nowrap {
   border-radius: 999px;
   transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.bar-primary { background: var(--primary); }
-.bar-success { background: #22c55e; }
-.bar-amber { background: #f59e0b; }
+.bar-primary {
+  background: var(--primary);
+}
+.bar-success {
+  background: #22c55e;
+}
+.bar-amber {
+  background: #f59e0b;
+}
 
 @media (max-width: 900px) {
   .overview-hero-strip {
@@ -1848,7 +1884,9 @@ code.text-nowrap {
   justify-content: center;
   padding: 3px 6px;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  transition: transform 0.2s ease, background 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    background 0.2s ease;
 }
 .brand-icon-box:hover {
   background: rgba(255, 255, 255, 0.14);
@@ -2057,7 +2095,9 @@ code.text-nowrap {
   flex-direction: column;
   position: relative;
   overflow: hidden;
-  transition: transform 0.2s ease, border-color 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease;
 }
 .hero-metric-card:hover {
   transform: translateY(-2px);
@@ -2168,7 +2208,7 @@ code.text-nowrap {
   flex-direction: column;
   justify-content: space-between;
   gap: var(--s3);
-  box-shadow: 0 1px 3px rgba(15,23,42,0.04);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
 }
 .demo-action-top {
   display: flex;
@@ -2315,10 +2355,22 @@ code.text-nowrap {
   justify-content: center;
   flex-shrink: 0;
 }
-.step-icon-down { background: #fee2e2; color: #dc2626; }
-.step-icon-vrrp { background: #fef3c7; color: #d97706; }
-.step-icon-vip  { background: #e0f2fe; color: #0284c7; }
-.step-icon-traffic { background: #dcfce7; color: #16a34a; }
+.step-icon-down {
+  background: #fee2e2;
+  color: #dc2626;
+}
+.step-icon-vrrp {
+  background: #fef3c7;
+  color: #d97706;
+}
+.step-icon-vip {
+  background: #e0f2fe;
+  color: #0284c7;
+}
+.step-icon-traffic {
+  background: #dcfce7;
+  color: #16a34a;
+}
 .step-content {
   display: flex;
   flex-direction: column;
@@ -2442,10 +2494,14 @@ code.text-nowrap {
 .diff-footer {
   padding: 8px 14px;
   font-size: 12px;
-  border-top: 1px solid rgba(0,0,0,0.06);
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
 }
-.diff-footer-rejected { color: #b91c1c; }
-.diff-footer-restored { color: #15803d; }
+.diff-footer-rejected {
+  color: #b91c1c;
+}
+.diff-footer-restored {
+  color: #15803d;
+}
 
 @media (max-width: 800px) {
   .rollback-diff-grid {
@@ -3020,7 +3076,10 @@ code.text-nowrap {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 .scenario-card:hover {
   border-color: var(--border-strong);
@@ -3032,8 +3091,12 @@ code.text-nowrap {
   animation: pulseRunning 1.5s infinite alternate;
 }
 @keyframes pulseRunning {
-  from { opacity: 0.9; }
-  to { opacity: 1; }
+  from {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 1;
+  }
 }
 .scenario-card-head {
   margin-bottom: 6px;
@@ -3086,7 +3149,10 @@ code.text-nowrap {
   border-radius: var(--radius);
   padding: 12px 14px;
   background: var(--bg-subtle);
-  transition: border-color 0.3s ease, background-color 0.3s ease, transform 0.3s ease;
+  transition:
+    border-color 0.3s ease,
+    background-color 0.3s ease,
+    transform 0.3s ease;
 }
 .gateway-slot.is-active-owner {
   border-color: var(--primary);
@@ -3118,8 +3184,14 @@ code.text-nowrap {
   animation: pulseDot 1s infinite alternate;
 }
 @keyframes pulseDot {
-  from { transform: scale(0.9); opacity: 0.8; }
-  to { transform: scale(1.2); opacity: 1; }
+  from {
+    transform: scale(0.9);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(1.2);
+    opacity: 1;
+  }
 }
 .vip-docked-idle {
   margin-top: 10px;
@@ -3175,8 +3247,12 @@ code.text-nowrap {
   animation: tickFlash 0.5s ease-out;
 }
 @keyframes tickFlash {
-  0% { transform: scaleY(1.3); }
-  100% { transform: scaleY(1); }
+  0% {
+    transform: scaleY(1.3);
+  }
+  100% {
+    transform: scaleY(1);
+  }
 }
 .probe-strip-footer {
   margin-top: 6px;
@@ -3436,6 +3512,3 @@ code.text-nowrap {
 .overview-activity-item:last-child {
   border-bottom: none;
 }
-
-
-

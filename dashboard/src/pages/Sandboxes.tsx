@@ -74,12 +74,21 @@ export function Sandboxes() {
       key: 'ip',
       header: 'Private IP',
       render: (s) =>
-        s.private_ip ? <code className="text-nowrap">{s.private_ip}</code> : <span className="muted">—</span>,
+        s.private_ip ? (
+          <code className="text-nowrap">{s.private_ip}</code>
+        ) : (
+          <span className="muted">—</span>
+        ),
     },
     {
       key: 'host',
       header: 'Hostname',
-      render: (s) => (s.hostname ? <span className="text-nowrap">{s.hostname}</span> : <span className="muted">—</span>),
+      render: (s) =>
+        s.hostname ? (
+          <span className="text-nowrap">{s.hostname}</span>
+        ) : (
+          <span className="muted">—</span>
+        ),
     },
     {
       key: 'created',
@@ -87,7 +96,11 @@ export function Sandboxes() {
       sortKey: 'created_at',
       render: (s) => <Timestamp value={s.created_at} compact />,
     },
-    { key: 'expires', header: 'Expires', render: (s) => <Timestamp value={s.expires_at} compact /> },
+    {
+      key: 'expires',
+      header: 'Expires',
+      render: (s) => <Timestamp value={s.expires_at} compact />,
+    },
     {
       key: 'actions',
       header: 'Actions',
@@ -155,7 +168,6 @@ export function Sandboxes() {
         }
       />
       <CapabilityNote reason={provision.reason} />
-
 
       <FilterBar>
         <SearchInput
@@ -484,7 +496,11 @@ function SandboxDetail({ sandbox, onClose }: { sandbox: Sandbox; onClose: () => 
           <dd>{sandbox.hostname ?? 'No route reported'}</dd>
           <dt>Custom Domain</dt>
           <dd>
-            <form onSubmit={handleSaveDomain} className="row wrap" style={{ gap: '6px', alignItems: 'center' }}>
+            <form
+              onSubmit={handleSaveDomain}
+              className="row wrap"
+              style={{ gap: '6px', alignItems: 'center' }}
+            >
               <input
                 type="text"
                 placeholder="e.g. app.team1.example.com"

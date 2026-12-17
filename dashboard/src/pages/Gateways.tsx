@@ -173,7 +173,9 @@ export function Gateways() {
                       </td>
                       <td>
                         <strong>
-                          {o.requested_by ? `Manual (${o.requested_by})` : 'Automatic (VRRP election)'}
+                          {o.requested_by
+                            ? `Manual (${o.requested_by})`
+                            : 'Automatic (VRRP election)'}
                         </strong>
                         {o.message && (
                           <div className="muted" style={{ fontSize: '12px' }}>

@@ -26,4 +26,3 @@ export function loadConfig(env?: EnvLike): AppConfig {
     grafanaUrl: rawGrafana || undefined,
   };
 }
-

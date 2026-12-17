@@ -19,7 +19,15 @@ interface Props<T> {
 }
 
 /** Table on wide screens; each row becomes a labelled record card on narrow screens (CSS only). */
-export function DataTable<T>({ caption, columns, rows, rowKey, sort, onSort, rowClassName }: Props<T>) {
+export function DataTable<T>({
+  caption,
+  columns,
+  rows,
+  rowKey,
+  sort,
+  onSort,
+  rowClassName,
+}: Props<T>) {
   const [sortField, sortDir] = (sort ?? '').split(':');
   return (
     <div className="table-wrap">

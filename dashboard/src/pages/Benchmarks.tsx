@@ -16,7 +16,10 @@ import {
   StatusBadge,
   Timestamp,
 } from '../components/ui';
-import { COMMITTED_BENCHMARK_SUITES, type CommittedBenchmarkRun } from '../data/committedBenchmarks';
+import {
+  COMMITTED_BENCHMARK_SUITES,
+  type CommittedBenchmarkRun,
+} from '../data/committedBenchmarks';
 import { useBenchmarkRuns, useBenchmarkSuites, useCapability } from '../hooks/queries';
 import { formatDuration, newKey } from '../lib/format';
 import { useOperations } from '../operations/OperationsProvider';
@@ -82,7 +85,9 @@ const formatLatency = (ms?: number | null) => {
 
 export function BenchmarkCharts({ runs }: { runs: Array<BenchmarkRun | CommittedBenchmarkRun> }) {
   // 1. Provisioning Latency
-  const provRun = runs.find((r) => r.suite_id.toLowerCase().includes('provision') && r.metrics?.p50_ms);
+  const provRun = runs.find(
+    (r) => r.suite_id.toLowerCase().includes('provision') && r.metrics?.p50_ms,
+  );
   const p50 = provRun?.metrics?.p50_ms;
   const p95 = provRun?.metrics?.p95_ms;
   const p99 = provRun?.metrics?.p99_ms;
@@ -91,13 +96,17 @@ export function BenchmarkCharts({ runs }: { runs: Array<BenchmarkRun | Committed
 
   // 2. Failover Time (prioritize committed T3 benchmark run: 0.8 s)
   const failoverRun =
-    runs.find((r) => r.suite_id.toLowerCase().includes('t3') && typeof r.metrics?.failover_seconds === 'number') ??
-    runs.find((r) => typeof r.metrics?.failover_seconds === 'number');
+    runs.find(
+      (r) =>
+        r.suite_id.toLowerCase().includes('t3') && typeof r.metrics?.failover_seconds === 'number',
+    ) ?? runs.find((r) => typeof r.metrics?.failover_seconds === 'number');
   const failoverSec = failoverRun?.metrics?.failover_seconds;
   const maxFailover = 3.0;
 
   // 3. IP Recycling Speed
-  const ipamRun = runs.find((r) => r.suite_id.toLowerCase().includes('ip_recycling') && r.metrics?.p50_ms);
+  const ipamRun = runs.find(
+    (r) => r.suite_id.toLowerCase().includes('ip_recycling') && r.metrics?.p50_ms,
+  );
   const allocMs = ipamRun?.metrics?.p50_ms;
   const maxIpSpeed = 500;
 
@@ -129,7 +138,10 @@ export function BenchmarkCharts({ runs }: { runs: Array<BenchmarkRun | Committed
                   <span className="chart-bar-val">147.0 s</span>
                 </div>
                 <div className="chart-bar-track">
-                  <div className="chart-bar-fill bar-amber" style={{ width: `${(146973 / 178104) * 100}%` }} />
+                  <div
+                    className="chart-bar-fill bar-amber"
+                    style={{ width: `${(146973 / 178104) * 100}%` }}
+                  />
                 </div>
               </div>
               <div className="chart-bar-item">
@@ -138,7 +150,10 @@ export function BenchmarkCharts({ runs }: { runs: Array<BenchmarkRun | Committed
                   <span className="chart-bar-val">30.0 s</span>
                 </div>
                 <div className="chart-bar-track">
-                  <div className="chart-bar-fill bar-primary" style={{ width: `${(30011 / 178104) * 100}%` }} />
+                  <div
+                    className="chart-bar-fill bar-primary"
+                    style={{ width: `${(30011 / 178104) * 100}%` }}
+                  />
                 </div>
               </div>
             </>
@@ -201,7 +216,9 @@ export function BenchmarkCharts({ runs }: { runs: Array<BenchmarkRun | Committed
           <div className="chart-bar-item">
             <div className="chart-bar-meta">
               <span className="chart-bar-label">Observed Failover</span>
-              <span className="chart-bar-val">{failoverSec != null ? `${failoverSec} s` : '—'}</span>
+              <span className="chart-bar-val">
+                {failoverSec != null ? `${failoverSec} s` : '—'}
+              </span>
             </div>
             <div className="chart-bar-track">
               {failoverSec != null && (
@@ -242,7 +259,6 @@ export function BenchmarkCharts({ runs }: { runs: Array<BenchmarkRun | Committed
   );
 }
 
-
 export function Benchmarks() {
   const config = useAppConfig();
   const suites = useBenchmarkSuites();
@@ -252,10 +268,7 @@ export function Benchmarks() {
   const [detail, setDetail] = useState<BenchmarkRun | CommittedBenchmarkRun | null>(null);
   const [compare, setCompare] = useState<string[]>([]);
 
-  const committedRuns = useMemo(
-    () => COMMITTED_BENCHMARK_SUITES.flatMap((s) => s.runs),
-    [],
-  );
+  const committedRuns = useMemo(() => COMMITTED_BENCHMARK_SUITES.flatMap((s) => s.runs), []);
 
   const allRuns = useMemo(() => {
     const apiRuns = runs.data ?? [];
@@ -377,7 +390,9 @@ export function Benchmarks() {
                 download(
                   'committed-benchmark-results.csv',
                   'text/csv',
-                  runsToCsv(COMMITTED_BENCHMARK_SUITES.flatMap((s) => s.runs) as unknown as BenchmarkRun[]),
+                  runsToCsv(
+                    COMMITTED_BENCHMARK_SUITES.flatMap((s) => s.runs) as unknown as BenchmarkRun[],
+                  ),
                 )
               }
             >
@@ -388,25 +403,47 @@ export function Benchmarks() {
       >
         <div className="committed-suites-list">
           {COMMITTED_BENCHMARK_SUITES.map((cs) => (
-            <div key={cs.id} className="committed-suite-item card" style={{ marginBottom: '16px', background: 'var(--bg-subtle)' }}>
+            <div
+              key={cs.id}
+              className="committed-suite-item card"
+              style={{ marginBottom: '16px', background: 'var(--bg-subtle)' }}
+            >
               <div className="committed-suite-head" style={{ marginBottom: '8px' }}>
                 <h4 style={{ margin: '0 0 4px 0' }}>{cs.name}</h4>
-                <p className="muted" style={{ margin: 0, fontSize: '13px' }}>{cs.description}</p>
+                <p className="muted" style={{ margin: 0, fontSize: '13px' }}>
+                  {cs.description}
+                </p>
               </div>
 
               {cs.scenarios && cs.scenarios.length > 0 && (
-                <div className="committed-scenarios-strip" style={{ margin: '10px 0', padding: '8px 12px', background: 'var(--bg)', borderRadius: '6px' }}>
-                  <span className="muted" style={{ fontSize: '12px', fontWeight: 600 }}>SCENARIOS:</span>
+                <div
+                  className="committed-scenarios-strip"
+                  style={{
+                    margin: '10px 0',
+                    padding: '8px 12px',
+                    background: 'var(--bg)',
+                    borderRadius: '6px',
+                  }}
+                >
+                  <span className="muted" style={{ fontSize: '12px', fontWeight: 600 }}>
+                    SCENARIOS:
+                  </span>
                   <ul style={{ margin: '6px 0 0 0', paddingLeft: '20px', fontSize: '13px' }}>
                     {cs.scenarios.map((sc) => (
                       <li key={sc.name}>
                         <strong>{sc.name}</strong>:{' '}
                         {sc.status === 'NOT EXECUTED' ? (
-                          <span className="status-badge status-badge-warning" style={{ fontSize: '11px', padding: '1px 6px' }}>
+                          <span
+                            className="status-badge status-badge-warning"
+                            style={{ fontSize: '11px', padding: '1px 6px' }}
+                          >
                             NOT EXECUTED ({sc.reason})
                           </span>
                         ) : (
-                          <span className="status-badge status-badge-passed" style={{ fontSize: '11px', padding: '1px 6px' }}>
+                          <span
+                            className="status-badge status-badge-passed"
+                            style={{ fontSize: '11px', padding: '1px 6px' }}
+                          >
                             COMPLETED
                           </span>
                         )}
@@ -440,11 +477,19 @@ export function Benchmarks() {
                             : '—';
                       return (
                         <tr key={r.id}>
-                          <td><code>{r.id}</code></td>
-                          <td><strong>{dataset}</strong></td>
-                          <td><StatusBadge status={r.status} /></td>
+                          <td>
+                            <code>{r.id}</code>
+                          </td>
+                          <td>
+                            <strong>{dataset}</strong>
+                          </td>
+                          <td>
+                            <StatusBadge status={r.status} />
+                          </td>
                           <td>{metricStr}</td>
-                          <td><Timestamp value={r.started_at} /></td>
+                          <td>
+                            <Timestamp value={r.started_at} />
+                          </td>
                           <td>
                             <button
                               type="button"
@@ -487,7 +532,9 @@ export function Benchmarks() {
               <button
                 type="button"
                 className="btn btn-secondary"
-                onClick={() => download('benchmark-runs.csv', 'text/csv', runsToCsv(runs.data ?? []))}
+                onClick={() =>
+                  download('benchmark-runs.csv', 'text/csv', runsToCsv(runs.data ?? []))
+                }
               >
                 <Download size={16} aria-hidden /> CSV
               </button>
@@ -551,7 +598,6 @@ export function Benchmarks() {
     </>
   );
 }
-
 
 function Comparison({ runs }: { runs: BenchmarkRun[] }) {
   if (runs.length < 2) return <p className="muted">Select two runs to compare them.</p>;
@@ -700,7 +746,13 @@ function RunDialog({ suite, onClose }: { suite: BenchmarkSuite; onClose: () => v
   );
 }
 
-function RunDetail({ run, onClose }: { run: BenchmarkRun | CommittedBenchmarkRun; onClose: () => void }) {
+function RunDetail({
+  run,
+  onClose,
+}: {
+  run: BenchmarkRun | CommittedBenchmarkRun;
+  onClose: () => void;
+}) {
   const m = run.metrics;
   return (
     <DetailPanel title={`Run ${run.id}`} description={run.suite_id} onClose={onClose}>
@@ -752,7 +804,12 @@ function RunDetail({ run, onClose }: { run: BenchmarkRun | CommittedBenchmarkRun
                 <Download size={14} aria-hidden /> Download evidence (JSON)
               </button>
               {run.evidence_url && (
-                <a href={run.evidence_url} rel="noreferrer noopener" target="_blank" className="btn btn-secondary btn-sm">
+                <a
+                  href={run.evidence_url}
+                  rel="noreferrer noopener"
+                  target="_blank"
+                  className="btn btn-secondary btn-sm"
+                >
                   Open source evidence ↗
                 </a>
               )}

@@ -80,10 +80,10 @@ export function Routes() {
         const isCustom =
           r.id.endsWith('-custom') ||
           (!r.hostname.endsWith('.felcloud.test') &&
-          !r.hostname.endsWith('.felcloud.internal') &&
-          !r.hostname.endsWith('.example.com') &&
-          !r.hostname.endsWith('.internal') &&
-          !r.hostname.endsWith('.local'));
+            !r.hostname.endsWith('.felcloud.internal') &&
+            !r.hostname.endsWith('.example.com') &&
+            !r.hostname.endsWith('.internal') &&
+            !r.hostname.endsWith('.local'));
         return (
           <div>
             <strong>{r.hostname}</strong>
@@ -107,7 +107,11 @@ export function Routes() {
       },
     },
 
-    { key: 'backend', header: 'Backend', render: (r) => <code className="text-nowrap">{r.backend}</code> },
+    {
+      key: 'backend',
+      header: 'Backend',
+      render: (r) => <code className="text-nowrap">{r.backend}</code>,
+    },
     {
       key: 'sandbox',
       header: 'Sandbox',
@@ -120,7 +124,11 @@ export function Routes() {
       header: 'Config generation',
       render: (r) => r.config_generation ?? <span className="muted">Not reported</span>,
     },
-    { key: 'check', header: 'Last check', render: (r) => <Timestamp value={r.last_check_at} compact /> },
+    {
+      key: 'check',
+      header: 'Last check',
+      render: (r) => <Timestamp value={r.last_check_at} compact />,
+    },
     {
       key: 'details',
       header: 'Details',
@@ -139,15 +147,16 @@ export function Routes() {
 
   const totalRoutes = query.data?.total ?? query.data?.items.length ?? 0;
   const tlsCount = query.data?.items.filter((r) => r.tls && r.tls.status === 'valid').length ?? 0;
-  const customCount = query.data?.items.filter(
-    (r) =>
-      r.id.endsWith('-custom') ||
-      (!r.hostname.endsWith('.felcloud.test') &&
-      !r.hostname.endsWith('.felcloud.internal') &&
-      !r.hostname.endsWith('.example.com') &&
-      !r.hostname.endsWith('.internal') &&
-      !r.hostname.endsWith('.local')),
-  ).length ?? 0;
+  const customCount =
+    query.data?.items.filter(
+      (r) =>
+        r.id.endsWith('-custom') ||
+        (!r.hostname.endsWith('.felcloud.test') &&
+          !r.hostname.endsWith('.felcloud.internal') &&
+          !r.hostname.endsWith('.example.com') &&
+          !r.hostname.endsWith('.internal') &&
+          !r.hostname.endsWith('.local')),
+    ).length ?? 0;
 
   return (
     <>
@@ -295,7 +304,10 @@ export function Routes() {
         >
           <form onSubmit={handleBindDomain} className="stack">
             <div>
-              <label htmlFor="target-sandbox-select" style={{ display: 'block', marginBottom: '6px', fontWeight: 500, fontSize: '13px' }}>
+              <label
+                htmlFor="target-sandbox-select"
+                style={{ display: 'block', marginBottom: '6px', fontWeight: 500, fontSize: '13px' }}
+              >
                 Target Sandbox
               </label>
               <select
@@ -303,7 +315,13 @@ export function Routes() {
                 value={targetSandbox}
                 onChange={(e) => setTargetSandbox(e.target.value)}
                 required
-                style={{ width: '100%', padding: '8px 10px', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--bg-surface)' }}
+                style={{
+                  width: '100%',
+                  padding: '8px 10px',
+                  borderRadius: '4px',
+                  border: '1px solid var(--border)',
+                  background: 'var(--bg-surface)',
+                }}
               >
                 <option value="">Select a sandbox…</option>
                 {sandboxesQuery.data?.items.map((s) => (
@@ -315,7 +333,10 @@ export function Routes() {
             </div>
 
             <div>
-              <label htmlFor="custom-domain-name" style={{ display: 'block', marginBottom: '6px', fontWeight: 500, fontSize: '13px' }}>
+              <label
+                htmlFor="custom-domain-name"
+                style={{ display: 'block', marginBottom: '6px', fontWeight: 500, fontSize: '13px' }}
+              >
                 Custom Domain Hostname
               </label>
               <input
@@ -325,17 +346,39 @@ export function Routes() {
                 value={domainInput}
                 onChange={(e) => setDomainInput(e.target.value)}
                 required
-                style={{ width: '100%', padding: '8px 10px', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--bg-surface)' }}
+                style={{
+                  width: '100%',
+                  padding: '8px 10px',
+                  borderRadius: '4px',
+                  border: '1px solid var(--border)',
+                  background: 'var(--bg-surface)',
+                }}
               />
             </div>
 
             {bindError && (
-              <div style={{ color: 'var(--tone-danger-text, #f87171)', fontSize: '13px', padding: '8px', background: 'rgba(239, 68, 68, 0.1)', borderRadius: '4px' }}>
+              <div
+                style={{
+                  color: 'var(--tone-danger-text, #f87171)',
+                  fontSize: '13px',
+                  padding: '8px',
+                  background: 'rgba(239, 68, 68, 0.1)',
+                  borderRadius: '4px',
+                }}
+              >
                 {bindError}
               </div>
             )}
             {bindStatus && (
-              <div style={{ color: 'var(--tone-success-text, #4ade80)', fontSize: '13px', padding: '8px', background: 'rgba(34, 197, 94, 0.1)', borderRadius: '4px' }}>
+              <div
+                style={{
+                  color: 'var(--tone-success-text, #4ade80)',
+                  fontSize: '13px',
+                  padding: '8px',
+                  background: 'rgba(34, 197, 94, 0.1)',
+                  borderRadius: '4px',
+                }}
+              >
                 {bindStatus}
               </div>
             )}

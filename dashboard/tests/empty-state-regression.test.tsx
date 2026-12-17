@@ -87,7 +87,9 @@ describe('empty state regression tests (stops fake numbers from creeping back)',
     renderApp(api, '/drill');
     await screen.findByRole('heading', { name: /Live Drill/i });
 
-    expect(screen.getByRole('button', { name: 'Execute Trigger VIP failover scenario' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Execute Trigger VIP failover scenario' }),
+    ).toBeInTheDocument();
     expect(screen.getAllByText('Trigger VIP Failover').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Restore Primary').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Inject Bad Config').length).toBeGreaterThan(0);
@@ -117,7 +119,9 @@ describe('empty state regression tests (stops fake numbers from creeping back)',
     await screen.findByText('Atomic Hot-Reload & Rollback Verification');
 
     // Assert real validation and rollback action button is present
-    expect(screen.getByRole('button', { name: /Test Candidate Validation & Rollback/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Test Candidate Validation & Rollback/i }),
+    ).toBeInTheDocument();
 
     // Assert hardcoded 38 ms, < 50ms, and 0 dropped requests are removed
     expect(screen.queryByText('38 ms')).not.toBeInTheDocument();

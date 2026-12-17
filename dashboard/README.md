@@ -7,6 +7,7 @@ The FelCloud Web Dashboard is an enterprise operator console for monitoring and 
 The dashboard is built into the FelCloud container image and served directly by the Go control plane under `/ui/`.
 
 From the project root:
+
 ```bash
 # 1. Start control plane with bundled dashboard
 docker compose up -d
@@ -16,6 +17,7 @@ docker compose up -d
 ```
 
 To run demo data:
+
 ```bash
 docker compose --profile seed run --rm seed
 ```
@@ -50,26 +52,35 @@ docker compose --profile seed run --rm seed
 For frontend-only development with hot reload:
 
 ### 1. Installation
+
 From the `dashboard/` directory:
+
 ```bash
 npm install
 ```
 
 ### 2. Run Local Development Server
+
 Starts Vite development server with proxy to `http://localhost:8081`:
+
 ```bash
 npm run dev
 ```
+
 Open `http://localhost:5173` in your browser.
 
 ### 3. Run Tests
+
 Executes the comprehensive Vitest test suite:
+
 ```bash
 npm test
 ```
 
 ### 4. Build Production Bundle
+
 Generates optimized static assets in `dist/` with `/ui/` asset base:
+
 ```bash
 npm run build
 ```

@@ -117,7 +117,14 @@ export function LiveDrill() {
   const [logAutoScroll, setLogAutoScroll] = useState(true);
   const logTailEndRef = useRef<HTMLDivElement>(null);
   const [localLogs, setLocalLogs] = useState<
-    Array<{ id: string; time: string; source: string; level: string; message: string; isHighlight?: boolean }>
+    Array<{
+      id: string;
+      time: string;
+      source: string;
+      level: string;
+      message: string;
+      isHighlight?: boolean;
+    }>
   >([]);
 
   // Query logs periodically
@@ -132,7 +139,7 @@ export function LiveDrill() {
 
   const vipProbeUrl = (import.meta.env.VITE_VIP_PROBE_URL as string | undefined)?.trim();
   const [vipOwnerSince, setVipOwnerSince] = useState<string>(() =>
-    new Date().toLocaleTimeString([], { hour12: false })
+    new Date().toLocaleTimeString([], { hour12: false }),
   );
   const prevOwnerRef = useRef(currentOwnerId);
 
@@ -156,7 +163,9 @@ export function LiveDrill() {
           source: `keepalived/${s.gateway_id}`,
           level: s.level,
           message: s.message,
-          isHighlight: s.message.toLowerCase().includes('transition') || s.message.toLowerCase().includes('master'),
+          isHighlight:
+            s.message.toLowerCase().includes('transition') ||
+            s.message.toLowerCase().includes('master'),
         });
       }
     }
@@ -242,14 +251,26 @@ export function LiveDrill() {
         }
 
         setProbes((prev) => {
-          const next = [...prev, { id: sampleId, at: Date.now(), ok, latencyMs: elapsed, ownerId: currentOwnerId }];
+          const next = [
+            ...prev,
+            { id: sampleId, at: Date.now(), ok, latencyMs: elapsed, ownerId: currentOwnerId },
+          ];
           probesRef.current = next;
           return next.slice(-70);
         });
       } catch {
         const elapsed = Math.max(1, Date.now() - start);
         setProbes((prev) => {
-          const next = [...prev, { id: sampleId, at: Date.now(), ok: false, latencyMs: elapsed, ownerId: currentOwnerId }];
+          const next = [
+            ...prev,
+            {
+              id: sampleId,
+              at: Date.now(),
+              ok: false,
+              latencyMs: elapsed,
+              ownerId: currentOwnerId,
+            },
+          ];
           probesRef.current = next;
           return next.slice(-70);
         });
@@ -260,19 +281,22 @@ export function LiveDrill() {
   }, [isProbing, currentOwnerId, vipProbeUrl]);
 
   // Helper to append action log to live tail
-  const appendLog = useCallback((source: string, level: 'info' | 'warning' | 'error', message: string, isHighlight = false) => {
-    setLocalLogs((prev) => [
-      ...prev,
-      {
-        id: `drill-${Date.now()}-${Math.random()}`,
-        time: new Date().toLocaleTimeString([], { hour12: false }),
-        source,
-        level,
-        message,
-        isHighlight,
-      },
-    ]);
-  }, []);
+  const appendLog = useCallback(
+    (source: string, level: 'info' | 'warning' | 'error', message: string, isHighlight = false) => {
+      setLocalLogs((prev) => [
+        ...prev,
+        {
+          id: `drill-${Date.now()}-${Math.random()}`,
+          time: new Date().toLocaleTimeString([], { hour12: false }),
+          source,
+          level,
+          message,
+          isHighlight,
+        },
+      ]);
+    },
+    [],
+  );
 
   // SCENARIO 1: Kill Primary Gateway
   const handleKillPrimary = async () => {
@@ -282,7 +306,12 @@ export function LiveDrill() {
     const startMs = Date.now();
     const beforeOwnerName = currentOwner?.name ?? 'Primary';
 
-    appendLog('drill/runner', 'warning', `TRIGGERED: Kill primary gateway (${beforeOwnerName}). VRRP election initiated.`, true);
+    appendLog(
+      'drill/runner',
+      'warning',
+      `TRIGGERED: Kill primary gateway (${beforeOwnerName}). VRRP election initiated.`,
+      true,
+    );
 
     try {
       await run(`Fail over virtual IP to ${standbyGateway.name}`, () =>
@@ -355,7 +384,11 @@ export function LiveDrill() {
       setKillState(verified ? 'done' : 'failed');
       void gatewaysQuery.refetch();
     } catch (err) {
-      appendLog('drill/runner', 'error', `Failover command failed: ${err instanceof Error ? err.message : 'Error'}`);
+      appendLog(
+        'drill/runner',
+        'error',
+        `Failover command failed: ${err instanceof Error ? err.message : 'Error'}`,
+      );
       setKillState('failed');
     }
   };
@@ -368,7 +401,12 @@ export function LiveDrill() {
     const startMs = Date.now();
     const beforeOwnerName = currentOwner?.name ?? 'Standby';
 
-    appendLog('drill/runner', 'info', `TRIGGERED: Restore primary gateway (${primaryGateway.name}). Claiming Master role.`, true);
+    appendLog(
+      'drill/runner',
+      'info',
+      `TRIGGERED: Restore primary gateway (${primaryGateway.name}). Claiming Master role.`,
+      true,
+    );
 
     try {
       await run(`Restore virtual IP to ${primaryGateway.name}`, () =>
@@ -439,7 +477,11 @@ export function LiveDrill() {
       setRestoreState(verified ? 'done' : 'failed');
       void gatewaysQuery.refetch();
     } catch (err) {
-      appendLog('drill/runner', 'error', `Restore command failed: ${err instanceof Error ? err.message : 'Error'}`);
+      appendLog(
+        'drill/runner',
+        'error',
+        `Restore command failed: ${err instanceof Error ? err.message : 'Error'}`,
+      );
       setRestoreState('failed');
     }
   };
@@ -450,12 +492,20 @@ export function LiveDrill() {
     setConfigState('running');
     const startMs = Date.now();
 
-    appendLog('drill/runner', 'warning', 'TRIGGERED: Inject candidate configuration with intentional syntax error.', true);
+    appendLog(
+      'drill/runner',
+      'warning',
+      'TRIGGERED: Inject candidate configuration with intentional syntax error.',
+      true,
+    );
 
     try {
       // Fetch active configurations to know baseline generation
       const configs = await api.configurations.list();
-      const activeGen = configs.find((c) => c.deployment.status === 'deployed')?.generation ?? configs[0]?.generation ?? 1;
+      const activeGen =
+        configs.find((c) => c.deployment.status === 'deployed')?.generation ??
+        configs[0]?.generation ??
+        1;
       const candidateGen = activeGen + 1;
 
       // Execute candidate validation
@@ -469,7 +519,8 @@ export function LiveDrill() {
 
       // Verify active generation never changed
       const postConfigs = await api.configurations.list();
-      const postActiveGen = postConfigs.find((c) => c.deployment.status === 'deployed')?.generation ?? activeGen;
+      const postActiveGen =
+        postConfigs.find((c) => c.deployment.status === 'deployed')?.generation ?? activeGen;
       const verified = postActiveGen === activeGen;
 
       setBadConfigResult({
@@ -482,12 +533,25 @@ export function LiveDrill() {
         timestamp: new Date().toISOString(),
       });
 
-      appendLog('haproxy/validator', 'error', `Validator rejected candidate: syntax error. Hot-reload aborted in ${rejectionMs} ms.`, true);
-      appendLog('drill/runner', 'info', `Active generation remained at Gen ${postActiveGen}. Zero dropped requests.`);
+      appendLog(
+        'haproxy/validator',
+        'error',
+        `Validator rejected candidate: syntax error. Hot-reload aborted in ${rejectionMs} ms.`,
+        true,
+      );
+      appendLog(
+        'drill/runner',
+        'info',
+        `Active generation remained at Gen ${postActiveGen}. Zero dropped requests.`,
+      );
 
       setConfigState('done');
     } catch (err) {
-      appendLog('drill/runner', 'error', `Config test failed: ${err instanceof Error ? err.message : 'Error'}`);
+      appendLog(
+        'drill/runner',
+        'error',
+        `Config test failed: ${err instanceof Error ? err.message : 'Error'}`,
+      );
       setConfigState('failed');
     }
   };
@@ -518,7 +582,8 @@ export function LiveDrill() {
           latencies.push(dur);
 
           const sb = op.kind === 'done' ? op.result : null;
-          const isFailed = op.kind === 'accepted' ? op.job.status === 'failed' : sb?.status === 'failed';
+          const isFailed =
+            op.kind === 'accepted' ? op.job.status === 'failed' : sb?.status === 'failed';
 
           if (!isFailed) {
             succeededCount += 1;
@@ -591,12 +656,16 @@ export function LiveDrill() {
       {/* Page Header */}
       <div className="drill-topbar row spread">
         <div>
-          <h1 className="drill-page-title" style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}>
+          <h1
+            className="drill-page-title"
+            style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}
+          >
             <Flame size={24} className="text-primary" aria-hidden />
             <span>Live Drill</span>
           </h1>
           <p className="muted" style={{ margin: '4px 0 0 0', fontSize: '14px' }}>
-            Interactive failure injection and recovery: live Keepalived VRRP failover, atomic config rollback, and 10x concurrent provisioning.
+            Interactive failure injection and recovery: live Keepalived VRRP failover, atomic config
+            rollback, and 10x concurrent provisioning.
           </p>
         </div>
         <div className="row" style={{ gap: '10px' }}>
@@ -649,16 +718,19 @@ export function LiveDrill() {
                   <Zap size={15} aria-hidden />
                   <span>{killState === 'running' ? 'Failing over…' : 'Trigger Failover'}</span>
                 </button>
-                {failoverResult?.verified && failoverResult.scenarioName === 'Trigger VIP Failover' && (
-                  <span className="verified-pill">
-                    <CheckCircle2 size={13} aria-hidden /> Verified
-                  </span>
-                )}
+                {failoverResult?.verified &&
+                  failoverResult.scenarioName === 'Trigger VIP Failover' && (
+                    <span className="verified-pill">
+                      <CheckCircle2 size={13} aria-hidden /> Verified
+                    </span>
+                  )}
               </div>
             </div>
 
             {/* Scenario 2: Restore Primary */}
-            <div className={`scenario-card card ${restoreState === 'running' ? 'card-running' : ''}`}>
+            <div
+              className={`scenario-card card ${restoreState === 'running' ? 'card-running' : ''}`}
+            >
               <div className="scenario-card-head row spread">
                 <div className="scenario-icon-title row">
                   <RotateCcw size={18} className="text-primary" aria-hidden />
@@ -689,7 +761,9 @@ export function LiveDrill() {
             </div>
 
             {/* Scenario 3: Inject Bad Config */}
-            <div className={`scenario-card card ${configState === 'running' ? 'card-running' : ''}`}>
+            <div
+              className={`scenario-card card ${configState === 'running' ? 'card-running' : ''}`}
+            >
               <div className="scenario-card-head row spread">
                 <div className="scenario-icon-title row">
                   <AlertTriangle size={18} className="text-amber" aria-hidden />
@@ -753,7 +827,10 @@ export function LiveDrill() {
         </section>
 
         {/* COLUMN 2: Proof */}
-        <section className="drill-column drill-column-proof" aria-label="Evidence and Live Measurements">
+        <section
+          className="drill-column drill-column-proof"
+          aria-label="Evidence and Live Measurements"
+        >
           <div className="column-head">
             <h2 className="column-title">2. Proof</h2>
             <span className="muted column-sub">Live measurements & VIP ownership</span>
@@ -791,7 +868,10 @@ export function LiveDrill() {
                           <div className="vip-docked-token">
                             <span className="vip-docked-dot" aria-hidden />
                             <strong>OWNS VIP</strong>
-                            <span className="font-mono" style={{ fontSize: '11px', marginLeft: '6px', opacity: 0.85 }}>
+                            <span
+                              className="font-mono"
+                              style={{ fontSize: '11px', marginLeft: '6px', opacity: 0.85 }}
+                            >
                               since {vipOwnerSince}
                             </span>
                           </div>
@@ -827,7 +907,8 @@ export function LiveDrill() {
               <div className="probe-strip-ticks" aria-label="Timeline of 100ms probes">
                 {!vipProbeUrl ? (
                   <div style={{ padding: '8px 0', color: 'var(--text-muted)', fontSize: '12px' }}>
-                    Probe not configured — set <code>VITE_VIP_PROBE_URL</code> to test the live VIP data path.
+                    Probe not configured — set <code>VITE_VIP_PROBE_URL</code> to test the live VIP
+                    data path.
                   </div>
                 ) : (
                   probes.map((p) => (
@@ -864,7 +945,10 @@ export function LiveDrill() {
                     <div>
                       <span className="metric-label muted">Measured Service Downtime</span>
                       {failoverResult.downtimeText ? (
-                        <div className="hero-downtime-number font-mono" style={{ fontSize: '24px', color: 'var(--text-muted)' }}>
+                        <div
+                          className="hero-downtime-number font-mono"
+                          style={{ fontSize: '24px', color: 'var(--text-muted)' }}
+                        >
                           {failoverResult.downtimeText}
                         </div>
                       ) : (
@@ -873,7 +957,9 @@ export function LiveDrill() {
                         </div>
                       )}
                       <span className="downtime-accuracy muted">
-                        {failoverResult.downtimeText ? 'VIP probe URL not configured in environment' : 'First failed probe to first recovered probe (±100 ms)'}
+                        {failoverResult.downtimeText
+                          ? 'VIP probe URL not configured in environment'
+                          : 'First failed probe to first recovered probe (±100 ms)'}
                       </span>
                     </div>
 
@@ -895,34 +981,64 @@ export function LiveDrill() {
               ) : (
                 <div className="result-placeholder muted">
                   <Clock size={18} aria-hidden />
-                  <span>Execute a scenario above to display measured downtime and verification proof.</span>
+                  <span>
+                    Execute a scenario above to display measured downtime and verification proof.
+                  </span>
                 </div>
               )}
 
               {/* Bad Config Result Proof (if available) */}
               {badConfigResult && (
-                <div className="bad-config-proof-box" style={{ marginTop: '16px', borderTop: '1px solid var(--border)', paddingTop: '12px' }}>
+                <div
+                  className="bad-config-proof-box"
+                  style={{
+                    marginTop: '16px',
+                    borderTop: '1px solid var(--border)',
+                    paddingTop: '12px',
+                  }}
+                >
                   <div className="row spread" style={{ marginBottom: '6px' }}>
-                    <strong style={{ fontSize: '13px' }}>Atomic Rollback Proof: Validator Output & Diff</strong>
+                    <strong style={{ fontSize: '13px' }}>
+                      Atomic Rollback Proof: Validator Output & Diff
+                    </strong>
                     <span className="font-mono text-green" style={{ fontSize: '12px' }}>
                       Rejection time: {badConfigResult.rejectionTimeMs} ms
                     </span>
                   </div>
-                  <pre className="diff font-mono" tabIndex={0} aria-label="Candidate config diff" style={{ maxHeight: '110px' }}>
+                  <pre
+                    className="diff font-mono"
+                    tabIndex={0}
+                    aria-label="Candidate config diff"
+                    style={{ maxHeight: '110px' }}
+                  >
                     {SAMPLE_BAD_CONFIG_DIFF}
                   </pre>
-                  <pre className="validator-stderr font-mono" tabIndex={0} aria-label="HAProxy validator stderr" style={{ maxHeight: '90px' }}>
+                  <pre
+                    className="validator-stderr font-mono"
+                    tabIndex={0}
+                    aria-label="HAProxy validator stderr"
+                    style={{ maxHeight: '90px' }}
+                  >
                     {badConfigResult.validatorOutput}
                   </pre>
                   <p className="muted" style={{ margin: '6px 0 0 0', fontSize: '12px' }}>
-                    Active generation stayed at <strong>Gen {badConfigResult.activeGenerationAfter}</strong>. Daemon never reloaded faulty candidate.
+                    Active generation stayed at{' '}
+                    <strong>Gen {badConfigResult.activeGenerationAfter}</strong>. Daemon never
+                    reloaded faulty candidate.
                   </p>
                 </div>
               )}
 
               {/* Bulk Provision Result Proof (if available) */}
               {bulkResult && (
-                <div className="bulk-proof-box" style={{ marginTop: '16px', borderTop: '1px solid var(--border)', paddingTop: '12px' }}>
+                <div
+                  className="bulk-proof-box"
+                  style={{
+                    marginTop: '16px',
+                    borderTop: '1px solid var(--border)',
+                    paddingTop: '12px',
+                  }}
+                >
                   <div className="row spread" style={{ marginBottom: '6px' }}>
                     <strong style={{ fontSize: '13px' }}>10x Sandbox Bulk Provision Metric</strong>
                     <span className="font-mono text-green" style={{ fontSize: '12px' }}>
@@ -930,9 +1046,18 @@ export function LiveDrill() {
                     </span>
                   </div>
                   <div className="row spread font-mono" style={{ fontSize: '13px' }}>
-                    <span>Succeeded: <strong>{bulkResult.succeeded} / {bulkResult.attempted}</strong></span>
-                    <span>Unique IPs: <strong>{bulkResult.uniqueIpsCount}</strong></span>
-                    <span>Reachable routes: <strong>{bulkResult.routesReachableCount}</strong></span>
+                    <span>
+                      Succeeded:{' '}
+                      <strong>
+                        {bulkResult.succeeded} / {bulkResult.attempted}
+                      </strong>
+                    </span>
+                    <span>
+                      Unique IPs: <strong>{bulkResult.uniqueIpsCount}</strong>
+                    </span>
+                    <span>
+                      Reachable routes: <strong>{bulkResult.routesReachableCount}</strong>
+                    </span>
                   </div>
                 </div>
               )}
@@ -958,9 +1083,15 @@ export function LiveDrill() {
             </button>
           </div>
 
-          <div className="drill-log-tail-window card" tabIndex={0} aria-label="Real-time system log feed">
+          <div
+            className="drill-log-tail-window card"
+            tabIndex={0}
+            aria-label="Real-time system log feed"
+          >
             {localLogs.length === 0 ? (
-              <p className="muted" style={{ padding: '12px' }}>Awaiting log events…</p>
+              <p className="muted" style={{ padding: '12px' }}>
+                Awaiting log events…
+              </p>
             ) : (
               <div className="log-entries-list font-mono">
                 {localLogs.map((log) => (
@@ -987,25 +1118,37 @@ function StateBadge({ state }: { state: ScenarioState }) {
   switch (state) {
     case 'running':
       return (
-        <span className="status-badge status-badge-warning" style={{ fontSize: '11px', padding: '1px 7px' }}>
+        <span
+          className="status-badge status-badge-warning"
+          style={{ fontSize: '11px', padding: '1px 7px' }}
+        >
           Running…
         </span>
       );
     case 'done':
       return (
-        <span className="status-badge status-badge-passed" style={{ fontSize: '11px', padding: '1px 7px' }}>
+        <span
+          className="status-badge status-badge-passed"
+          style={{ fontSize: '11px', padding: '1px 7px' }}
+        >
           Done
         </span>
       );
     case 'failed':
       return (
-        <span className="status-badge status-badge-failed" style={{ fontSize: '11px', padding: '1px 7px' }}>
+        <span
+          className="status-badge status-badge-failed"
+          style={{ fontSize: '11px', padding: '1px 7px' }}
+        >
           Failed
         </span>
       );
     default:
       return (
-        <span className="status-badge status-badge-neutral" style={{ fontSize: '11px', padding: '1px 7px' }}>
+        <span
+          className="status-badge status-badge-neutral"
+          style={{ fontSize: '11px', padding: '1px 7px' }}
+        >
           Idle
         </span>
       );

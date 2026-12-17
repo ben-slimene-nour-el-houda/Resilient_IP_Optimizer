@@ -440,13 +440,7 @@ export function Tooltip({
   );
 }
 
-export function InfoTooltip({
-  text,
-  label = 'Learn more',
-}: {
-  text: string;
-  label?: string;
-}) {
+export function InfoTooltip({ text, label = 'Learn more' }: { text: string; label?: string }) {
   return (
     <Tooltip text={text}>
       <button

@@ -281,7 +281,8 @@ function LogsTab({ kind }: { kind: 'haproxy' | 'system' }) {
                   rowKey={(l) => `${l.at}-${l.client_ip}-${l.path}-${l.gateway_id}`}
                   rowClassName={(l) => {
                     if (l.status >= 500) return 'log-row-5xx';
-                    if (/failover|keepalived|vrrp/i.test(l.path + l.backend)) return 'log-row-failover';
+                    if (/failover|keepalived|vrrp/i.test(l.path + l.backend))
+                      return 'log-row-failover';
                     return undefined;
                   }}
                   columns={[
@@ -344,9 +345,10 @@ function LogsTab({ kind }: { kind: 'haproxy' | 'system' }) {
                   rows={d.items}
                   rowKey={(l) => `${l.at}-${l.unit}-${l.gateway_id}-${l.message}`}
                   rowClassName={(l) => {
-                    const isFailover = /failover|transition|master|backup|vrrp|state change|vip/i.test(
-                      l.message + l.unit,
-                    );
+                    const isFailover =
+                      /failover|transition|master|backup|vrrp|state change|vip/i.test(
+                        l.message + l.unit,
+                      );
                     if (isFailover) return 'log-row-failover';
                     if (l.level === 'error') return 'log-row-5xx';
                     return undefined;
@@ -364,12 +366,15 @@ function LogsTab({ kind }: { kind: 'haproxy' | 'system' }) {
                       key: 'msg',
                       header: 'Message',
                       render: (l) => {
-                        const isFailover = /failover|transition|master|backup|vrrp|state change|vip/i.test(
-                          l.message,
-                        );
+                        const isFailover =
+                          /failover|transition|master|backup|vrrp|state change|vip/i.test(
+                            l.message,
+                          );
                         return (
                           <span>
-                            {isFailover && <span className="log-failover-badge">Failover Event</span>}
+                            {isFailover && (
+                              <span className="log-failover-badge">Failover Event</span>
+                            )}
                             {l.message}
                           </span>
                         );
@@ -456,7 +461,9 @@ function OperationsTab() {
 
 function MetricsTab() {
   const [autoRefresh, setAutoRefresh] = useState(true);
-  const [subTab, setSubTab] = useState<'throughput' | 'latency' | 'vrrp' | 'backends' | 'raw'>('throughput');
+  const [subTab, setSubTab] = useState<'throughput' | 'latency' | 'vrrp' | 'backends' | 'raw'>(
+    'throughput',
+  );
   const [promSearch, setPromSearch] = useState('');
   const [copiedProm, setCopiedProm] = useState(false);
 
@@ -489,7 +496,8 @@ function MetricsTab() {
               </h3>
             </div>
             <p className="muted" style={{ margin: '4px 0 0 0', fontSize: '13px' }}>
-              Native telemetry retrieved directly from Prometheus and HAProxy 2.8 edge ingress — zero Grafana dependency.
+              Native telemetry retrieved directly from Prometheus and HAProxy 2.8 edge ingress —
+              zero Grafana dependency.
             </p>
           </div>
           <div className="row wrap" style={{ gap: '8px' }}>
@@ -526,13 +534,30 @@ function MetricsTab() {
         </div>
 
         {/* Sub-view switcher tabs */}
-        <div style={{ marginTop: '16px', display: 'flex', gap: '8px', flexWrap: 'wrap', borderTop: '1px solid var(--border)', paddingTop: '12px' }}>
+        <div
+          style={{
+            marginTop: '16px',
+            display: 'flex',
+            gap: '8px',
+            flexWrap: 'wrap',
+            borderTop: '1px solid var(--border)',
+            paddingTop: '12px',
+          }}
+        >
           {[
-            { id: 'throughput' as const, label: 'Traffic & Throughput', icon: <TrendingUp size={14} /> },
+            {
+              id: 'throughput' as const,
+              label: 'Traffic & Throughput',
+              icon: <TrendingUp size={14} />,
+            },
             { id: 'latency' as const, label: 'Latency Percentiles', icon: <Zap size={14} /> },
             { id: 'vrrp' as const, label: 'VRRP Redundancy', icon: <ShieldCheck size={14} /> },
             { id: 'backends' as const, label: 'Upstream Backends', icon: <Server size={14} /> },
-            { id: 'raw' as const, label: 'Prometheus Exposition View', icon: <Activity size={14} /> },
+            {
+              id: 'raw' as const,
+              label: 'Prometheus Exposition View',
+              icon: <Activity size={14} />,
+            },
           ].map((item) => (
             <button
               key={item.id}
@@ -556,7 +581,10 @@ function MetricsTab() {
           return (
             <>
               {/* 5 Real KPI Metric Cards */}
-              <div className="metric-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
+              <div
+                className="metric-grid"
+                style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}
+              >
                 <MetricCard
                   label="Edge Ingress Throughput"
                   value={`${s.requests_per_sec.toFixed(1)} req/s`}
@@ -634,7 +662,9 @@ function MetricsTab() {
                         {m.backends.map((b) => (
                           <tr key={b.name}>
                             <td style={{ fontWeight: 600 }}>{b.name}</td>
-                            <td><code>{b.target}</code></td>
+                            <td>
+                              <code>{b.target}</code>
+                            </td>
                             <td>
                               <span className="status-badge status-badge-success">{b.status}</span>
                             </td>
@@ -732,7 +762,16 @@ function ThroughputChart({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-      <div style={{ position: 'relative', height: `${height}px`, background: 'var(--surface-muted)', borderRadius: 'var(--radius)', border: '1px solid var(--border)', padding: '8px' }}>
+      <div
+        style={{
+          position: 'relative',
+          height: `${height}px`,
+          background: 'var(--surface-muted)',
+          borderRadius: 'var(--radius)',
+          border: '1px solid var(--border)',
+          padding: '8px',
+        }}
+      >
         <svg
           viewBox={`0 0 100 ${height}`}
           preserveAspectRatio="none"
@@ -746,13 +785,44 @@ function ThroughputChart({
             </linearGradient>
           </defs>
           {/* Horizontal grid lines */}
-          <line x1="0" y1={height * 0.25} x2="100" y2={height * 0.25} stroke="var(--border)" strokeDasharray="2 2" strokeWidth="0.5" />
-          <line x1="0" y1={height * 0.5} x2="100" y2={height * 0.5} stroke="var(--border)" strokeDasharray="2 2" strokeWidth="0.5" />
-          <line x1="0" y1={height * 0.75} x2="100" y2={height * 0.75} stroke="var(--border)" strokeDasharray="2 2" strokeWidth="0.5" />
+          <line
+            x1="0"
+            y1={height * 0.25}
+            x2="100"
+            y2={height * 0.25}
+            stroke="var(--border)"
+            strokeDasharray="2 2"
+            strokeWidth="0.5"
+          />
+          <line
+            x1="0"
+            y1={height * 0.5}
+            x2="100"
+            y2={height * 0.5}
+            stroke="var(--border)"
+            strokeDasharray="2 2"
+            strokeWidth="0.5"
+          />
+          <line
+            x1="0"
+            y1={height * 0.75}
+            x2="100"
+            y2={height * 0.75}
+            stroke="var(--border)"
+            strokeDasharray="2 2"
+            strokeWidth="0.5"
+          />
 
           {/* Area & Stroke */}
           <path d={areaD} fill="url(#thruGrad)" />
-          <path d={lineD} fill="none" stroke="var(--primary)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          <path
+            d={lineD}
+            fill="none"
+            stroke="var(--primary)"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
 
           {/* Coordinate dots */}
           {coords.map((c, i) => (
@@ -772,19 +842,42 @@ function ThroughputChart({
       <div className="row spread" style={{ fontSize: '11px', color: 'var(--muted)' }}>
         <div style={{ display: 'flex', gap: '16px' }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ width: '10px', height: '10px', borderRadius: '2px', background: 'var(--primary)' }} />
+            <span
+              style={{
+                width: '10px',
+                height: '10px',
+                borderRadius: '2px',
+                background: 'var(--primary)',
+              }}
+            />
             Total Rate (req/s)
           </span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ width: '10px', height: '10px', borderRadius: '2px', background: 'var(--success)' }} />
+            <span
+              style={{
+                width: '10px',
+                height: '10px',
+                borderRadius: '2px',
+                background: 'var(--success)',
+              }}
+            />
             2xx Success
           </span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ width: '10px', height: '10px', borderRadius: '2px', background: '#f59e0b' }} />
+            <span
+              style={{ width: '10px', height: '10px', borderRadius: '2px', background: '#f59e0b' }}
+            />
             4xx Client Error
           </span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ width: '10px', height: '10px', borderRadius: '2px', background: 'var(--critical)' }} />
+            <span
+              style={{
+                width: '10px',
+                height: '10px',
+                borderRadius: '2px',
+                background: 'var(--critical)',
+              }}
+            />
             5xx Server Error
           </span>
         </div>
@@ -824,7 +917,16 @@ function LatencyChart({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-      <div style={{ position: 'relative', height: `${height}px`, background: 'var(--surface-muted)', borderRadius: 'var(--radius)', border: '1px solid var(--border)', padding: '8px' }}>
+      <div
+        style={{
+          position: 'relative',
+          height: `${height}px`,
+          background: 'var(--surface-muted)',
+          borderRadius: 'var(--radius)',
+          border: '1px solid var(--border)',
+          padding: '8px',
+        }}
+      >
         <svg
           viewBox={`0 0 100 ${height}`}
           preserveAspectRatio="none"
@@ -833,34 +935,72 @@ function LatencyChart({
         >
           {/* SLA threshold line at 5ms */}
           {slaY > 0 && slaY < height && (
-            <line x1="0" y1={slaY} x2="100" y2={slaY} stroke="var(--critical)" strokeDasharray="3 3" strokeWidth="0.8" opacity="0.6" />
+            <line
+              x1="0"
+              y1={slaY}
+              x2="100"
+              y2={slaY}
+              stroke="var(--critical)"
+              strokeDasharray="3 3"
+              strokeWidth="0.8"
+              opacity="0.6"
+            />
           )}
 
           {/* P99 (orange) */}
-          <path d={`M ${getPoints('latency_p99_ms')}`} fill="none" stroke="#f97316" strokeWidth="1.5" strokeDasharray="3 2" />
+          <path
+            d={`M ${getPoints('latency_p99_ms')}`}
+            fill="none"
+            stroke="#f97316"
+            strokeWidth="1.5"
+            strokeDasharray="3 2"
+          />
           {/* P95 (purple) */}
-          <path d={`M ${getPoints('latency_p95_ms')}`} fill="none" stroke="#a855f7" strokeWidth="1.8" />
+          <path
+            d={`M ${getPoints('latency_p95_ms')}`}
+            fill="none"
+            stroke="#a855f7"
+            strokeWidth="1.8"
+          />
           {/* P50 (emerald) */}
-          <path d={`M ${getPoints('latency_p50_ms')}`} fill="none" stroke="var(--success)" strokeWidth="2" />
+          <path
+            d={`M ${getPoints('latency_p50_ms')}`}
+            fill="none"
+            stroke="var(--success)"
+            strokeWidth="2"
+          />
         </svg>
       </div>
 
       <div className="row spread" style={{ fontSize: '11px', color: 'var(--muted)' }}>
         <div style={{ display: 'flex', gap: '16px' }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ width: '10px', height: '10px', borderRadius: '2px', background: 'var(--success)' }} />
+            <span
+              style={{
+                width: '10px',
+                height: '10px',
+                borderRadius: '2px',
+                background: 'var(--success)',
+              }}
+            />
             P50 Median (&lt; 2ms)
           </span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ width: '10px', height: '10px', borderRadius: '2px', background: '#a855f7' }} />
+            <span
+              style={{ width: '10px', height: '10px', borderRadius: '2px', background: '#a855f7' }}
+            />
             P95 Tail (&lt; 5ms SLA)
           </span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ width: '10px', height: '10px', borderRadius: '2px', background: '#f97316' }} />
+            <span
+              style={{ width: '10px', height: '10px', borderRadius: '2px', background: '#f97316' }}
+            />
             P99 Max Spike
           </span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ width: '14px', height: '0px', borderTop: '2px dashed var(--critical)' }} />
+            <span
+              style={{ width: '14px', height: '0px', borderTop: '2px dashed var(--critical)' }}
+            />
             5ms SLA Boundary
           </span>
         </div>
@@ -904,11 +1044,26 @@ function VrrpRedundancyView({
           <p className="muted" style={{ fontSize: '12px', margin: '0 0 12px 0' }}>
             Management: <code>10.20.10.24</code> · Edge: <code>10.20.20.82</code>
           </p>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', fontSize: '12px' }}>
-            <div>Priority: <strong>150</strong></div>
-            <div>VRRP State: <strong>{isGw1Owner ? 'MASTER' : 'BACKUP'}</strong></div>
-            <div>HAProxy: <strong style={{ color: 'var(--success)' }}>Active (2 threads)</strong></div>
-            <div>Keepalived: <strong style={{ color: 'var(--success)' }}>Running</strong></div>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: '1fr 1fr',
+              gap: '8px',
+              fontSize: '12px',
+            }}
+          >
+            <div>
+              Priority: <strong>150</strong>
+            </div>
+            <div>
+              VRRP State: <strong>{isGw1Owner ? 'MASTER' : 'BACKUP'}</strong>
+            </div>
+            <div>
+              HAProxy: <strong style={{ color: 'var(--success)' }}>Active (2 threads)</strong>
+            </div>
+            <div>
+              Keepalived: <strong style={{ color: 'var(--success)' }}>Running</strong>
+            </div>
           </div>
         </div>
 
@@ -927,7 +1082,16 @@ function VrrpRedundancyView({
             textAlign: 'center',
           }}
         >
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: 'var(--success)', fontWeight: 600, fontSize: '13px' }}>
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              color: 'var(--success)',
+              fontWeight: 600,
+              fontSize: '13px',
+            }}
+          >
             <span className="live-status-dot active" aria-hidden />
             <span>VRRP Pulse Active</span>
           </div>
@@ -937,7 +1101,9 @@ function VrrpRedundancyView({
           <span className="muted" style={{ fontSize: '11px', marginTop: '2px' }}>
             VIP: <code>10.20.20.246</code>
           </span>
-          <span style={{ fontSize: '11px', color: 'var(--success)', marginTop: '6px', fontWeight: 600 }}>
+          <span
+            style={{ fontSize: '11px', color: 'var(--success)', marginTop: '6px', fontWeight: 600 }}
+          >
             0 packet drops · 100% SLA
           </span>
         </div>
@@ -962,11 +1128,26 @@ function VrrpRedundancyView({
           <p className="muted" style={{ fontSize: '12px', margin: '0 0 12px 0' }}>
             Management: <code>10.20.10.164</code> · Edge: <code>10.20.20.190</code>
           </p>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', fontSize: '12px' }}>
-            <div>Priority: <strong>100</strong></div>
-            <div>VRRP State: <strong>{!isGw1Owner ? 'MASTER' : 'BACKUP'}</strong></div>
-            <div>HAProxy: <strong style={{ color: 'var(--success)' }}>Active (2 threads)</strong></div>
-            <div>Keepalived: <strong style={{ color: 'var(--success)' }}>Running</strong></div>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: '1fr 1fr',
+              gap: '8px',
+              fontSize: '12px',
+            }}
+          >
+            <div>
+              Priority: <strong>100</strong>
+            </div>
+            <div>
+              VRRP State: <strong>{!isGw1Owner ? 'MASTER' : 'BACKUP'}</strong>
+            </div>
+            <div>
+              HAProxy: <strong style={{ color: 'var(--success)' }}>Active (2 threads)</strong>
+            </div>
+            <div>
+              Keepalived: <strong style={{ color: 'var(--success)' }}>Running</strong>
+            </div>
           </div>
         </div>
       </div>

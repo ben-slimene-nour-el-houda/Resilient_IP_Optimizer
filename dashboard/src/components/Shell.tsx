@@ -46,13 +46,7 @@ export function ConnectionIndicator() {
         : 'API: down';
   return (
     <ToneBadge
-      tone={
-        data.status === 'ok'
-          ? 'positive'
-          : data.status === 'degraded'
-            ? 'warning'
-            : 'critical'
-      }
+      tone={data.status === 'ok' ? 'positive' : data.status === 'degraded' ? 'warning' : 'critical'}
     >
       {label}
     </ToneBadge>
@@ -135,7 +129,11 @@ function Brand() {
     <div className="brand">
       <Link to="/" className="brand-link" aria-label="FelCloud home">
         <div className="brand-icon-box">
-          <img src={`${import.meta.env.BASE_URL}logo.png`} alt="FelCloud logo" className="brand-logo-img" />
+          <img
+            src={`${import.meta.env.BASE_URL}logo.png`}
+            alt="FelCloud logo"
+            className="brand-logo-img"
+          />
         </div>
         <span className="brand-text">
           <span className="brand-name">FelCloud</span>
@@ -168,7 +166,9 @@ function SidebarFailoverStatus() {
         <code>{vip}</code>
       </div>
       <div className="sidebar-failover-meta">
-        <span>Active: <strong>{primary ? primary.name : '—'}</strong></span>
+        <span>
+          Active: <strong>{primary ? primary.name : '—'}</strong>
+        </span>
         {primary && <span className="sidebar-badge-master">MASTER</span>}
       </div>
       <Link to="/gateways" className="sidebar-failover-link">
@@ -185,19 +185,34 @@ function SidebarCapabilityBadges() {
         <span>Edge capabilities</span>
       </div>
       <div className="sidebar-bonus-badges-list">
-        <span className="sidebar-bonus-pill bonus-green" title="HTTPS termination on the gateways for the routing domain">
+        <span
+          className="sidebar-bonus-pill bonus-green"
+          title="HTTPS termination on the gateways for the routing domain"
+        >
           SSL/TLS
         </span>
-        <span className="sidebar-bonus-pill" title="Per-client limit: more than 100 requests in 10 s returns HTTP 429">
+        <span
+          className="sidebar-bonus-pill"
+          title="Per-client limit: more than 100 requests in 10 s returns HTTP 429"
+        >
           Rate limiting
         </span>
-        <span className="sidebar-bonus-pill bonus-purple" title="Custom domains mapped to sandbox backends by Host header">
+        <span
+          className="sidebar-bonus-pill bonus-purple"
+          title="Custom domains mapped to sandbox backends by Host header"
+        >
           Custom domain
         </span>
-        <span className="sidebar-bonus-pill bonus-amber" title="Graceful 503 maintenance page fallback">
+        <span
+          className="sidebar-bonus-pill bonus-amber"
+          title="Graceful 503 maintenance page fallback"
+        >
           Maintenance page
         </span>
-        <span className="sidebar-bonus-pill bonus-green" title="OpenStack instances, Pulumi and Heat templates, optional Designate DNS">
+        <span
+          className="sidebar-bonus-pill bonus-green"
+          title="OpenStack instances, Pulumi and Heat templates, optional Designate DNS"
+        >
           OpenStack-native
         </span>
       </div>
@@ -343,7 +358,8 @@ export function TopBar({
 
   const gwList = gateways.data?.gateways ?? [];
   const primary = gwList.find((g) => g.owns_vip) ?? (gateways.data ? gwList[0] : null);
-  const standby = gwList.find((g) => !g.owns_vip) ?? (gateways.data && gwList.length > 1 ? gwList[1] : null);
+  const standby =
+    gwList.find((g) => !g.owns_vip) ?? (gateways.data && gwList.length > 1 ? gwList[1] : null);
 
   const primaryStatus = primary
     ? primary.haproxy.status === 'up' && primary.keepalived.status === 'up'
@@ -417,7 +433,11 @@ export function TopBar({
         <button
           type="button"
           className="btn btn-secondary hide-mobile"
-          title={isPresentMode ? 'Exit projector presentation mode' : 'Projector mode: larger text, strong contrast'}
+          title={
+            isPresentMode
+              ? 'Exit projector presentation mode'
+              : 'Projector mode: larger text, strong contrast'
+          }
           onClick={() => navigate(isPresentMode ? pathname : `${pathname}?present=1`)}
         >
           {isPresentMode ? 'Exit Present' : 'Present'}
@@ -451,7 +471,9 @@ export function AppShell(): ReactNode {
   }, []);
 
   return (
-    <div className={`shell ${isPresentMode ? 'presentation-mode' : ''} ${api.mode === 'demo' ? 'mode-demo' : ''}`}>
+    <div
+      className={`shell ${isPresentMode ? 'presentation-mode' : ''} ${api.mode === 'demo' ? 'mode-demo' : ''}`}
+    >
       <a href="#main" className="skip-link">
         Skip to content
       </a>
@@ -476,4 +498,3 @@ export function AppShell(): ReactNode {
     </div>
   );
 }
-

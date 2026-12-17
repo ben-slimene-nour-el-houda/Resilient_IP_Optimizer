@@ -404,7 +404,13 @@ export const SystemLogSchema = z.object({
   unit: z.string().default('keepalived.service'),
   level: z
     .string()
-    .transform((l) => (l === 'error' || l === 'err' || l === 'crit' ? 'error' : l === 'warning' || l === 'warn' || l === 'notice' ? 'warning' : 'info'))
+    .transform((l) =>
+      l === 'error' || l === 'err' || l === 'crit'
+        ? 'error'
+        : l === 'warning' || l === 'warn' || l === 'notice'
+          ? 'warning'
+          : 'info',
+    )
     .pipe(z.enum(['info', 'warning', 'error'])),
   message: z.string(),
 });
@@ -493,7 +499,10 @@ export interface Api {
     get(id: string, signal?: AbortSignal): Promise<Sandbox>;
     provision(req: ProvisionRequest, idempotencyKey: string): Promise<Operation<Sandbox>>;
     teardown(id: string, idempotencyKey: string): Promise<Operation<Sandbox>>;
-    customDomain?(req: { sandbox_id: string; custom_domain: string }): Promise<CustomDomainResponse>;
+    customDomain?(req: {
+      sandbox_id: string;
+      custom_domain: string;
+    }): Promise<CustomDomainResponse>;
   };
   jobs: { get(id: string, signal?: AbortSignal): Promise<Job> };
   ipam: {
