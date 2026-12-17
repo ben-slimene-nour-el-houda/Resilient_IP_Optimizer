@@ -1,6 +1,6 @@
 # FelCloud Web Dashboard
 
-The FelCloud Web Dashboard is an enterprise operator console for monitoring and managing the resilient IP gateway cluster, tenant sandbox allocations, traffic routing rules, and audit telemetry.
+The FelCloud dashboard is the operator console for the gateway pair, sandboxes, routes, IPAM, configuration generations and audit events. It is a React single-page application served by the control plane at `/ui/`.
 
 ## Quick Start with Docker (Recommended)
 
@@ -28,11 +28,11 @@ docker compose --profile seed run --rm seed
 
 - **Framework:** [React 19](https://react.dev/) with TypeScript
 - **Build Tool:** [Vite](https://vitejs.dev/) (base path `/ui/`)
-- **Styling:** [Tailwind CSS](https://tailwindcss.com/) with responsive dark-mode support
+- **Styling:** hand-written CSS (`src/styles/index.css`) with light and dark themes
 - **Icons:** [Lucide React](https://lucide.dev/)
-- **State & Data Fetching:** React Query with integrated polling and fallback management
+- **Data fetching:** TanStack Query with polling; every response is validated with Zod schemas (`src/api/contracts.ts`)
 - **Testing:** [Vitest](https://vitest.dev/) with React Testing Library (40 unit and integration tests)
-- **Linting:** [ESLint](https://eslint.org/)
+- **Linting and formatting:** ESLint, Prettier (`npm run lint`, `npm run format:check`)
 
 ## Views & Capabilities
 
@@ -40,10 +40,10 @@ docker compose --profile seed run --rm seed
 2. **Sandboxes View:** Interactive creation form, TTL duration configuration, real-time lifecycle tracking (Accepted -> Provisioning -> Active), and teardown controls.
 3. **IPAM Management:** Filterable table of all IPv4 leases across `FREE`, `ALLOCATED`, and `QUARANTINED` states with remaining quarantine cooldown timers.
 4. **Gateways & Resilience:** Live telemetry for `gw1` and `gw2`, Keepalived VRRP role inspection, HAProxy uptime/metrics, and one-click manual failover triggers.
-5. **Traffic & Routing:** Ingress route table, host-header mappings, custom external domain SNI binding, and TLS 1.3 certificate status.
+5. **Traffic & Routing:** Ingress route table, host-header mappings, and custom domain binding.
 6. **Configuration & Rollback:** Versioned configuration generations, syntax diff viewer, 45-second health verification monitor, and atomic rollback triggers.
 7. **Audit & Observability:** Live stream of control plane audit events, security group state transitions, and real-time HAProxy access logs.
-8. **Benchmarks & Verification:** Interactive viewer for official benchmark runs (T1 through T7) with latency percentiles, error rates, and stage durations.
+8. **Benchmarks:** the committed benchmark runs (T1–T7) with their verdicts, percentiles and stage durations.
 
 ---
 
@@ -85,7 +85,8 @@ Generates optimized static assets in `dist/` with `/ui/` asset base:
 npm run build
 ```
 
-## Mock Mode vs Live Mode
+## Live, mock and demo modes
 
-- **Live Mode:** By default, the dashboard communicates with the Go control plane API at `http://127.0.0.1:8081`. It surfaces real gateway metrics, active OpenStack sandbox allocations, and live IPAM state.
-- **Mock Mode:** When the control plane is started with `PROVISIONER=mock`, the API returns simulated OpenStack responses with zero external dependencies. The dashboard handles mock data identically to live cloud data.
+- **Live mode (default):** the dashboard calls the control plane API at `VITE_API_BASE_URL` (default `/api`, same origin as `/ui/`).
+- **Mock mode (server side):** with `PROVISIONER=mock` and `MOCK_GATEWAYS=true`, the control plane simulates OpenStack and the gateways; the dashboard talks to it exactly as to a live deployment.
+- **Demo mode (browser only):** with `VITE_DEMO_MODE=true` at build or dev time, the dashboard uses a built-in simulator and needs no backend. A permanent "demo data" banner is shown, and it never falls back to demo data after a failed live request.

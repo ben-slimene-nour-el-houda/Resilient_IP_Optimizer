@@ -1,6 +1,6 @@
 # Security Model & Access Controls
 
-FelCloud implements a defense-in-depth security model to safeguard multi-tenant microVM sandboxes, edge gateways, and cloud infrastructure.
+FelCloud implements a defense-in-depth security model to safeguard multi-tenant sandboxes, edge gateways, and cloud infrastructure.
 
 ## 1. Threat Model & Mitigations
 
@@ -8,8 +8,8 @@ FelCloud implements a defense-in-depth security model to safeguard multi-tenant 
 |---|---|---|
 | **Cross-Tenant Network Probing** | Compromised sandbox attempting to port-scan or contact neighboring sandboxes. | OpenStack Neutron `sg-sandbox` blocks all inter-sandbox traffic; only traffic to/from gateway IPs (`10.20.30.86`, `10.20.30.224`) is permitted. |
 | **Control Plane Impersonation** | Unauthorized client executing POST/DELETE operations on sandboxes or gateways. | Bearer token authentication (`ADMIN_TOKEN`) enforced on all mutating HTTP routes; rate limiting per IP. |
-| **Address Hijacking & Replay** | New sandbox receiving an IP that still has active TCP sessions from a prior user. | Mandatory quarantine cooldown period (`IP_QUARANTINE_SECONDS=300`) flushes ARP tables and in-flight sockets before reallocation. |
-| **Denial of Service (DoS)** | Volumetric HTTP requests aimed at exhausting microVM backend resources. | HAProxy sticky-table rate limiting (100 req/s window) rejects abusive traffic with HTTP 429 at the gateway edge. |
+| **Address Hijacking & Replay** | New sandbox receiving an IP that still has active TCP sessions from a prior user. | Mandatory quarantine cooldown period (`IP_QUARANTINE_SECONDS`, 60 s by default) lets ARP caches and in-flight connections expire before reallocation. |
+| **Denial of Service (DoS)** | Volumetric HTTP requests aimed at exhausting sandbox resources. | HAProxy stick-table rate limiting (more than 100 requests per client in 10 s) rejects abusive traffic with HTTP 429 at the gateway edge. |
 | **Gateway Host Compromise** | Direct SSH attacks from external internet against gateway instances. | Gateway management interfaces (`10.20.10.0/24`) have no public IPs; SSH is accessible exclusively via the Bastion jump host. |
 | **Bad Configuration Injection** | Malformed routing rules or syntax errors crashing the ingress proxy. | HAProxy Data Plane API syntax pre-validation and automated health verification with transactional rollback. |
 
@@ -42,7 +42,7 @@ FelCloud strictly segregates traffic across three independent OpenStack subnets:
                  │ (HAProxy Reverse Proxy)
 ┌────────────────▼────────────────┐
 │   felcloud-sandbox (10.20.30.0/24)│
-│  - Isolated MicroVM Instances   │
+│  - Isolated Sandbox Instances   │
 │  - Inter-Sandbox Traffic BLOCKED│
 └─────────────────────────────────┘
 
@@ -60,9 +60,9 @@ Tenant instances on `felcloud-sandbox` have no routing path to `felcloud-mgmt`.
 
 | Security Group | Attached Ports | Permitted Ingress | Notes |
 |---|---|---|---|
-| `sg-gateway` (`sg_edge`) | Gateway edge & sandbox ports | 80/tcp, 443/tcp (`0.0.0.0/0`), VRRP protocol 112 (`10.20.20.0/24`) | Ingress port 22 is explicitly omitted. |
+| `sg-gateway` (`sg_edge`) | Gateway edge & sandbox ports | 80/tcp, 443/tcp (`0.0.0.0/0`), VRRP protocol 112 (`10.20.20.0/24`) | Port 22 is opened only when `adminSshCidr` is set, and only to that range. |
 | `sg-management` (`sg_mgmt`) | Gateway management ports, Bastion | 22/tcp (SSH), 5555/tcp (HAProxy DPA), 8081/tcp (Control Plane) | Strictly restricted to `10.20.10.0/24`. |
-| `sg-sandbox` | Tenant sandbox microVMs | 8080/tcp, 80/tcp from `sg-gateway` only | Inter-sandbox traffic is blocked; outbound limited to DNS, HTTP/HTTPS mirrors, and gateway edge. |
+| `sg-sandbox` | Tenant sandbox instances | 8080/tcp, 80/tcp from `sg-gateway` only | Inter-sandbox traffic is blocked; outbound limited to DNS, HTTP/HTTPS mirrors, and gateway edge. |
 
 **Gateway Daemon Isolation (T7 Defect Fix):**
 To ensure tenant sandboxes cannot reach administrative services on gateway sandbox NICs (`10.20.30.86`, `10.20.30.224`), `sshd` is explicitly bound to the management interface address (`ListenAddress {{ ansible_host }}` in `/etc/ssh/sshd_config.d/50-felcloud-mgmt.conf`). Gateway sandbox ports do not expose port 22.
@@ -70,10 +70,11 @@ To ensure tenant sandboxes cannot reach administrative services on gateway sandb
 ## 4. Secret & Credential Management
 
 - **Zero Plaintext Secrets in Git:**
-  - The repository contains no plaintext passwords, private SSH keys, or cloud credentials.
-  - `.gitignore` explicitly blocks `.env`, `*.pem`, `*.key`, `id_rsa*`, `.vault_pass`, and `vault.yml`.
+  - The current tree contains no plaintext passwords, private SSH keys or cloud credentials; configuration templates use placeholders only.
+  - `.gitignore` blocks `.env`, `secrets/`, `*.pem`, `*.key`, `id_rsa*`, `.vault_pass`, `ansible/.ssh/` and `vault.yml`, and `.dockerignore` keeps the same files out of container images.
+  - Earlier commits in the Git history contained test tokens and a Data Plane API password used during development. Treat any such value as compromised and never reuse it.
 - **Ansible Vault for Gateway Credentials:**
-  - Gateway credentials (e.g., `haproxy_dpa_pass`) are encrypted using Ansible Vault (AES-256).
+  - Gateway secrets (`vault_haproxy_dpa_pass`, `keepalived_auth_pass`) are encrypted with Ansible Vault (AES-256); the `haproxy` and `keepalived` roles refuse to run without them or with the placeholder values.
   - An unencrypted template [`ansible/group_vars/gateways/vault.yml.example`](../ansible/group_vars/gateways/vault.yml.example) illustrates the variable schema without committing credentials.
 - **SSH Keypair Isolation:**
   - A dedicated OpenStack keypair (`felcloud-resilient-v2`) is generated during Pulumi infrastructure provisioning; the private key is stored locally with `0600` permissions.

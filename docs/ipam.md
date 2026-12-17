@@ -1,6 +1,6 @@
 # IP Address Management (IPAM) & Lease Lifecycle
 
-FelCloud features an integrated, lightweight IPAM engine designed to allocate, isolate, quarantine, and reclaim IP addresses for ephemeral tenant microVM sandboxes.
+FelCloud features an integrated, lightweight IPAM engine designed to allocate, isolate, quarantine, and reclaim IP addresses for short-lived tenant sandboxes.
 
 ## 1. IP State Machine
 
@@ -46,7 +46,7 @@ The IPAM engine uses SQLite in WAL (Write-Ahead Logging) mode with serialized im
 
 To prevent data contamination, IP address collisions, and session crosstalk:
 - When a sandbox is torn down (manually or via TTL expiration), its IP address is **not** immediately returned to `FREE`.
-- Instead, the IP enters `QUARANTINED` status for a configurable duration (`IP_QUARANTINE_SECONDS`, default: 300 seconds).
+- Instead, the IP enters `QUARANTINED` status for a configurable duration (`IP_QUARANTINE_SECONDS`, default 60 seconds; the benchmarked deployment also used 60 seconds).
 - This ensures that:
   1. Neighboring hosts and routers flush stale ARP cache entries.
   2. In-flight TCP connections and lingering client sessions time out completely.
@@ -70,13 +70,13 @@ In benchmark [`t5_lease_expiry_20261019T123746Z`](../bench/results/raw/t5_lease_
 
 The engine resolves this with two automated mechanisms:
 - **Reaper Retry Loop:** The reaper candidate query includes `status = 'TEARDOWN_FAILED'` rows once a 30-second cooldown period has elapsed (`teardown_started_at <= now - 30`). It retries the teardown pipeline automatically.
-- **Nova Server Reconciliation:** The reconciler (`reconcileNeutron`) inspects `TEARDOWN_FAILED` rows against Nova. If the microVM is already deleted in OpenStack, the reconciler reports it as a missing server and enables a clean `mark_released` transition, freeing the IP and lease.
+- **Nova Server Reconciliation:** The reconciler (`reconcileNeutron`) inspects `TEARDOWN_FAILED` rows against Nova. If the server is already deleted in OpenStack, the reconciler reports it as a missing server and enables a clean `mark_released` transition, freeing the IP and lease.
 
 ## 5. Audit Logging
 
 Every state transition generates an immutable audit record in SQLite (`audit_events` table), capturing:
 - `event_type`: `LEASE_ALLOCATED`, `LEASE_EXTENDED`, `LEASE_QUARANTINED`, `LEASE_RECLAIMED`.
-- `sandbox_id`: Associated tenant or student identifier.
+- `sandbox_id`: Associated sandbox identifier.
 - `ip_address`: Target IPv4 address.
 - `timestamp`: UTC ISO 8601 event time.
 - `details`: JSON payload with duration, actor, or system reason.

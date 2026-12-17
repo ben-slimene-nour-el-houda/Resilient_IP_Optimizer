@@ -1,158 +1,144 @@
-# Deployment Guide
+# Deployment
 
-This guide details deployment procedures for FelCloud Phase 3. **Containerised deployment via Docker Compose is the primary and recommended method** for both local evaluation (mock mode) and cloud deployment (live mode). Native installation steps are documented in [Section 2](#2-native-host-deployment-alternative).
+FelCloud runs in two modes:
 
----
+- **Mock mode** (`PROVISIONER=mock`, `MOCK_GATEWAYS=true`): the control plane simulates OpenStack and the gateways. Use it to develop, demo the dashboard or try the API. Nothing outside the process is touched.
+- **Live mode** (`PROVISIONER=openstack`): the control plane creates real Nova servers and Neutron ports and configures real gateways. This needs the infrastructure from `infra/` and the gateway configuration from `ansible/`.
 
-## 1. Container Deployment (Docker & Compose)
+## 1. Requirements
 
-FelCloud provides a multi-stage BuildKit container architecture that bundles the Go control plane, static React operator dashboard, Ansible gateway automation, and the reproducible benchmark suite.
+| Tool | Version | Needed for |
+|---|---|---|
+| Docker with Compose v2 | recent | Container deployment |
+| Go | 1.27 (see `go.work`) | Building the control plane natively, Pulumi program |
+| C toolchain (gcc) | any | `go-sqlite3` uses cgo |
+| Node.js and npm | 22 | Building the dashboard |
+| Python | 3.10+ | Benchmarks, inventory generator |
+| Ansible (`ansible-core`) | recent (checked with 2.22) | Gateway configuration (plus the `ansible.posix` collection) |
+| Pulumi CLI | 3.x | Creating the OpenStack infrastructure |
+| OpenStack project | — | Live mode: Nova, Neutron, a public network, quota for 3 VMs plus sandboxes |
 
-### Architecture & Build Targets
+## 2. Docker Compose
 
-The multi-stage [Dockerfile](../Dockerfile) defines three distinct operational targets:
+The [`Dockerfile`](../Dockerfile) has these targets:
 
-| Build Target | Base Image | Size (Uncompressed) | User | Purpose |
-|---|---|---|---|---|
-| `runtime-mock` | `debian:bookworm-slim` | ~150 MB (38 MB download) | `10001:10001` | **Default target.** Self-contained control plane and dashboard running simulated OpenStack and mock gateway backends. No cloud credentials required. |
-| `runtime-live` | `debian:bookworm-slim` | ~308 MB (73 MB download) | `10001:10001` | **Production gateway operator.** Extends `runtime-mock` with `ansible-core`, `openssh-client`, Python 3, and `ansible.posix`. Connects to real OpenStack and dual HAProxy gateways. |
-| `bench` | `python:3.12-slim` | ~470 MB (111 MB download) | `10001:10001` | **Benchmark suite harness.** Bundles Python dependencies (`httpx`, `matplotlib`, `pyyaml`, `aiohttp`) to execute scenarios T1–T7 and output results to mounted storage. |
+| Target | Contents |
+|---|---|
+| `runtime-mock` (default) | Control plane and dashboard, `PROVISIONER=mock`, `MOCK_GATEWAYS=true` |
+| `runtime-live` | The same plus `ansible-core`, `openssh-client` and the `ansible.posix` collection, `PROVISIONER=openstack` |
+| `bench` | Python 3.12 with the benchmark harness; runs `bench/run_all.sh --dry-run` by default |
 
-### Compose Profiles
+All runtime containers run as UID/GID `10001`, with a read-only root filesystem, a `/tmp` tmpfs and `no-new-privileges`; the mock service also drops all capabilities. The API is published on `127.0.0.1:8081` only. The SQLite database is kept in the `felcloud-data` volume at `/data/ipam.db`.
 
-The stack is managed via [docker-compose.yml](../docker-compose.yml) (Compose v2 specification). Features and services are segmented into profiles:
+| Profile | Command | Service |
+|---|---|---|
+| default | `docker compose up -d` | `controlplane` (mock) |
+| `seed` | `docker compose --profile seed run --rm seed` | Creates `team-alpha`, `team-beta`, `team-gamma` and a custom domain |
+| `live` | `docker compose --profile live up -d controlplane-live` | Live control plane |
+| `bench` | `docker compose --profile bench run --rm bench` | Benchmark dry run against the mock control plane |
 
-| Profile | Command | Included Services | Description |
-|---|---|---|---|
-| *(none / default)* | `docker compose up -d` | `controlplane` | Starts mock control plane and dashboard on `127.0.0.1:8081`. |
-| `seed` | `docker compose --profile seed run --rm seed` | `seed` | Idempotently provisions demo sandboxes (`team-alpha`, `team-beta`, `team-gamma`) and binds sample custom domain. |
-| `live` | `docker compose --profile live up -d controlplane-live` | `controlplane-live` | Runs live OpenStack control plane with Ansible transactional gateway reloading. |
-| `bench` | `docker compose --profile bench run --rm bench` | `bench` | Runs the benchmark harness in dry-run or smoke mode against the control plane. |
-
-### Volumes & State Persistence
-
-- **`felcloud-data` (Named Volume):** Mounted at `/data` inside control plane containers. Houses the SQLite database (`/data/ipam.db`). The control plane configures SQLite in WAL (`Write-Ahead Logging`) mode with `busy_timeout=5000`. Database state persists across container restarts, image updates, and rebuilds. To destroy state completely, use `docker compose down -v`.
-- **`tmpfs: /tmp`:** In-memory writable temporary filesystem. Enables ephemeral HAProxy configuration staging and validation while maintaining a read-only root container filesystem.
-- **`./secrets:/secrets:ro` (Live Mode):** Read-only host directory containing sensitive deployment credentials (`vault_pass`, SSH private keys).
-- **`./bench/results:/app/bench/results` (Bench Mode):** Read-write host volume for saving raw JSON/CSV telemetry and generated benchmark plots.
-
-### Security Hardening
-
-All runtime containers enforce strict container-level isolation:
-- **Non-Root Execution:** Runs under dedicated system UID `10001` and GID `10001` (`felcloud:felcloud`). No root privileges are granted in runtime.
-- **Read-Only Root Filesystem:** Root filesystem is mounted read-only (`read_only: true`). All disk writes are constrained to `/data` (named volume) and `/tmp` (`tmpfs`).
-- **Dropped Capabilities:** All Linux kernel capabilities are dropped (`cap_drop: [ALL]`).
-- **No Privilege Escalation:** `security_opt: [no-new-privileges:true]` prevents child processes from gaining elevated permissions.
-- **Localhost Publishing:** Port publishing is strictly bound to `127.0.0.1:8081:8081` on the host, preventing accidental exposure of internal management endpoints to public interfaces.
-
-### Quick Start: Mock Mode
+### Mock mode
 
 ```bash
-# 1. Clone repository
-git clone <repository-url> && cd <repository-directory>
-
-# 2. Set admin token (minimum 24 characters, no whitespace)
 export ADMIN_TOKEN="$(openssl rand -hex 32)"
-
-# 3. Start control plane and dashboard
 docker compose up -d --build
-
-# 4. Access the web dashboard
-# Open http://localhost:8081/ui/ in your browser and enter $ADMIN_TOKEN
-
-# 5. Populate demo sandboxes
-docker compose --profile seed run --rm seed
-
-# 6. Stop containers (preserves database)
-docker compose down
+curl -sf http://localhost:8081/health
+docker compose --profile seed run --rm seed      # optional demo data
 ```
 
-### Production Deployment: Live OpenStack Mode
+Open <http://localhost:8081/ui/>. Without `ADMIN_TOKEN` the mock service falls back to a fixed development token defined in `docker-compose.yml`; always set your own outside a local machine. `docker compose down` keeps the database, `docker compose down -v` deletes it. `scripts/docker-smoke-test.sh` builds the image, starts the stack, seeds it and checks health, the UI, the API and persistence.
 
-1. Copy `.env.example` to `.env`:
-   ```bash
-   cp .env.example .env
-   ```
-2. Configure `.env` with your OpenStack credentials, bastion host IP, and tokens.
-3. Place your Ansible Vault password in `./secrets/vault_pass`:
-   ```bash
-   mkdir -p secrets
-   echo "your-vault-password" > secrets/vault_pass
-   chmod 600 secrets/vault_pass
-   ```
-4. Start the live control plane:
-   ```bash
-   docker compose --profile live up -d controlplane-live
-   ```
+### Live mode in a container
 
-### Configuration Environment Variables
+1. Complete sections 4 and 5 below (infrastructure and gateways) first.
+2. `cp .env.example .env` and fill in the OpenStack, sandbox, `BASTION_IP`, `DPA_PASS`, `ROUTING_DOMAIN` and `FAILOVER_PROBE_URL` values.
+3. Put the Ansible Vault password in `secrets/vault_pass` (mode `600`). The SSH key generated in section 5 stays in `ansible/.ssh/`; Compose mounts both read-only and they are excluded from the image by `.dockerignore`.
+4. `docker compose --profile live up -d controlplane-live`.
 
-| Variable | Default / Example | Mock Mode | Live Mode | Description |
-|---|---|---|---|---|
-| `ADMIN_TOKEN` | *(required in production)* | Optional (fallback set) | **Required** | Secret Bearer token for control plane API. Min 24 characters. |
-| `PORT` | `8081` | Used | Used | Port the HTTP daemon listens on. |
-| `LISTEN_ADDR` | `0.0.0.0` | Used | Used | Network interface to bind inside the container. |
-| `IPAM_DB_PATH` | `/data/ipam.db` | Used | Used | SQLite database storage path. |
-| `DASHBOARD_DIR` | `/app/dashboard` | Used | Used | Directory containing static SPA build assets. |
-| `PROVISIONER` | `mock` / `openstack` | `mock` | `openstack` | Selects backend driver: simulated memory store or live OpenStack APIs. |
-| `MOCK_GATEWAYS` | `true` / `false` | `true` | `false` | Enables simulated VIP failover and HAProxy backend status. |
-| `VIP_ADDRESS` | `10.20.20.246` | Used | Used | Public virtual IP address managed by Keepalived VRRP. |
-| `ROUTING_DOMAIN` | `sandbox.example.com` | Used | Used | Base domain used for sandbox host routing and DNS. |
-| `OS_AUTH_URL` | `https://identity...` | *Ignored* | **Required** | Keystone v3 endpoint. |
-| `OS_USERNAME` | `admin` | *Ignored* | **Required** | Keystone username. |
-| `OS_PASSWORD` | *(secret)* | *Ignored* | **Required** | Keystone password. |
-| `OS_PROJECT_NAME` | `felcloud-prod` | *Ignored* | **Required** | OpenStack tenant/project name. |
-| `BASTION_IP` | `203.0.113.10` | *Ignored* | **Required** | Jump host IP for gateway SSH ProxyJump. |
-| `ANSIBLE_VAULT_PASS`| `/secrets/vault_pass` | *Ignored* | **Required** | Path to Ansible Vault password file. |
+## 3. Native setup (mock mode)
 
----
+```bash
+# Dashboard
+cd dashboard && npm ci && npm run build && cd ..
 
-## 2. Native Host Deployment (Alternative)
+# Control plane
+cd controlplane
+export ADMIN_TOKEN="$(openssl rand -hex 32)"
+PROVISIONER=mock MOCK_GATEWAYS=true DASHBOARD_DIR=../dashboard/dist IPAM_DB_PATH=./ipam.db \
+  go run . serve --port 8081
+```
 
-For developers contributing directly to Go or frontend codebases outside of Docker, the stack can be run natively.
+For frontend work with hot reload, run the control plane as above and `npm run dev` in `dashboard/` (Vite proxies `/api` to `VITE_DEV_PROXY_TARGET`, default `http://localhost:8081`). Set `VITE_DEMO_MODE=true` to run the dashboard against its built-in simulator with no backend at all.
 
-### Prerequisites
+## 4. Infrastructure (Pulumi)
 
-- `go` >= 1.22
-- `node` >= 18 and `npm`
-- `python3` >= 3.10
-- `ansible` >= 2.14
-- `pulumi` CLI (for cloud infrastructure provisioning)
+The Pulumi program in [`infra/`](../infra/) creates, in one OpenStack project:
 
-### Native Setup Steps
+- networks and subnets: management `10.20.10.0/24`, edge `10.20.20.0/24`, sandbox `10.20.30.0/24`, and a router to the external network;
+- the VIP port `10.20.20.246` and allowed-address pairs for it on both gateway edge ports;
+- security groups `sg-gateway`, `sg-sandbox`, `sg-management` and the control-plane group (see [Networking](networking.md) and [Security](security.md));
+- an anti-affinity server group, `gw1`, `gw2`, the bastion, and two example sandboxes (`team1`, `team2`).
 
-1. **Infrastructure Provisioning (Pulumi):**
-   ```bash
-   cd infra
-   pulumi stack select prod || pulumi stack init prod
-   pulumi up --yes
-   cd ..
-   ```
+```bash
+cd infra
+pulumi stack init dev            # or select an existing stack
+# Edit Pulumi.dev.yaml: openstack:cloud and region, imageId, externalNetworkId,
+# flavors, keypairName, availabilityZone, adminSshCidr (never 0.0.0.0/0)
+pulumi up
+```
 
-2. **Edge Gateway Configuration (Ansible):**
-   ```bash
-   cd ansible
-   cp group_vars/gateways/vault.yml.example group_vars/gateways/vault.yml
-   # Set vault_haproxy_dpa_pass in vault.yml and encrypt:
-   ansible-vault encrypt group_vars/gateways/vault.yml
-   echo "vault-password" > .vault_pass && chmod 600 .vault_pass
-   ansible-playbook -i inventory/hosts.yml site.yml
-   cd ..
-   ```
+OpenStack credentials come from `clouds.yaml` (`openstack:cloud`) or the usual `OS_*` variables. A floating IP must then be associated with the VIP port (and one with the bastion), for example with `openstack floating ip set --port <vip-port> <floating-ip>`. Point a wildcard DNS record `*.<ROUTING_DOMAIN>` at the VIP's floating IP (`scripts/designate-dns-sync.sh` can do this in Designate).
 
-3. **Dashboard Compilation:**
-   ```bash
-   cd dashboard
-   npm ci
-   npm run build
-   cd ..
-   ```
+## 5. Gateways (Ansible)
 
-4. **Control Plane Launch:**
-   ```bash
-   export ADMIN_TOKEN="$(openssl rand -hex 32)"
-   export DASHBOARD_DIR="$(pwd)/dashboard/dist"
-   export IPAM_DB_PATH="$(pwd)/controlplane/ipam.db"
-   cd controlplane
-   go run . serve --port 8081
-   ```
+```bash
+cd ansible
+ansible-galaxy collection install -r requirements.yml
+python3 inventory/generate_inventory.py        # reads the Pulumi stack outputs; writes the inventory and ansible/.ssh/id_rsa_felcloud
+cp group_vars/gateways/vault.yml.example group_vars/gateways/vault.yml
+# Set vault_haproxy_dpa_pass (12+ characters) and keepalived_auth_pass (1-8 characters), then:
+ansible-vault encrypt group_vars/gateways/vault.yml
+echo 'your-vault-password' > .vault_pass && chmod 600 .vault_pass
+export BASTION_IP=<bastion floating IP> ROUTING_DOMAIN=<your domain>
+ansible-playbook -i inventory/hosts.yml site.yml
+```
+
+The playbook runs one gateway at a time. It installs HAProxy and Keepalived from the distribution, the HAProxy Data Plane API 2.9.4, a self-signed TLS certificate (replace it with `scripts/setup-ssl.sh`), the Keepalived health and notify scripts, and binds `sshd` to the management address. The `haproxy` and `keepalived` roles stop with a clear message if the vault secrets are missing or still set to the placeholder.
+
+## 6. Control plane (live mode, native)
+
+Run the control plane on a host in the management network (the Data Plane API only accepts the control-plane address configured as `controlPlaneCidr`):
+
+```bash
+cp .env.example .env    # fill in every value marked replace-…
+set -a && . ./.env && set +a
+cd controlplane && go build -o felcloud-controlplane . && ./felcloud-controlplane serve --port 8081
+```
+
+Check that both gateways are reachable and the VIP holder is known:
+
+```bash
+curl -s -H "Authorization: Bearer $ADMIN_TOKEN" http://localhost:8081/api/gateways/status
+```
+
+Then provision a first sandbox (`scripts/provision-sandbox.sh team-demo`) and open `http://team-demo.<ROUTING_DOMAIN>/`.
+
+## 7. Configuration reference
+
+Every variable is listed, with its default, in [`.env.example`](../.env.example). The most important ones:
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `ADMIN_TOKEN` | — (required) | API bearer token, 24+ characters |
+| `PROVISIONER` | `openstack` | `openstack` or `mock` |
+| `ROUTING_DOMAIN` | `sandbox.example.com` | Sandboxes are routed as `<name>.<ROUTING_DOMAIN>` |
+| `VIP_ADDRESS` | `10.20.20.246` | Gateway virtual IP |
+| `IPAM_DB_PATH` | `ipam.db` or `ipam/ipam.db` next to the binary | SQLite database |
+| `IP_QUARANTINE_SECONDS` | `60` | Cooldown before a released address is reused |
+| `DEFAULT_TTL_SECONDS` / `MAX_TTL_SECONDS` | `14400` / `86400` | Sandbox lease length |
+| `MAX_CONCURRENT_PROVISIONS` | `8` | Parallel provisioning limit |
+| `GATEWAY_DEPLOY_METHOD` | Data Plane API first | Set to `ansible` to always use the transaction playbook |
+| `HEALTH_REGRESSION_WINDOW_SECONDS` | `45` | Health watch after each deploy before it is kept |
+| `HEALTH_PROBE_MODE` | `gateway-ssh` | How new sandboxes are probed: `gateway-ssh`, `direct` or `skip` |
+| `BASTION_IP` | — | SSH jump host for Ansible and health probes; direct access when unset |
+| `DPA_USER` / `DPA_PASS` | `admin` / — | Data Plane API credentials |

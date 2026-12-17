@@ -1,6 +1,6 @@
 # High Availability & Failover
 
-FelCloud uses dual active-passive edge gateways orchestrated by Keepalived VRRP and HAProxy health monitoring to guarantee continuous ingress availability.
+FelCloud uses dual active-passive edge gateways orchestrated by Keepalived VRRP and HAProxy health monitoring to keep ingress available when one gateway or its HAProxy fails.
 
 ## 1. Keepalived VRRP Topology
 
@@ -51,7 +51,7 @@ Committed test runs in [`bench/results/raw/`](../bench/results/raw/) reveal the 
 | **`stop_haproxy_gw1`**<br>([`174949Z`](../bench/results/raw/t3_failover_20261019T174949Z_summary.json)) | 5,562 ms | 6,454 ms | `FAILED` | **Defect:** Deployed `interval 2, fall 2` yielded $(2 \times 2) + 1 = 5\text{s}$ detection baseline, exceeding the 3-second threshold. |
 
 **Resolution:**
-The codebase enforces `keepalived_check_weight: -60`, `keepalived_check_interval: 1`, and `keepalived_check_fall: 1` in `ansible/group_vars/gateways/vars.yml` and `ansible/roles/keepalived/defaults/main.yml`, guaranteeing the worst-case detection time of $(1 \times 1) + 1 = 2\text{s}$ (< 3s).
+The codebase enforces `keepalived_check_weight: -60`, `keepalived_check_interval: 1`, and `keepalived_check_fall: 1` in `ansible/group_vars/gateways/vars.yml` and `ansible/roles/keepalived/defaults/main.yml`, which gives an expected worst-case detection time of $(1 \times 1) + 1 = 2\text{s}$. These settings have not been benchmarked yet; the measurements above used the previous values.
 
 ```mermaid
 sequenceDiagram

@@ -26,8 +26,8 @@ graph LR
         GW1S[gw1-sandbox: 10.20.30.86]
         GW2S[gw2-sandbox: 10.20.30.224]
         Router[Neutron Router]
-        MicroVM1[Sandbox Instance 1: 10.20.30.x]
-        MicroVM2[Sandbox Instance 2: 10.20.30.y]
+        Sandbox1[Sandbox Instance 1: 10.20.30.x]
+        Sandbox2[Sandbox Instance 2: 10.20.30.y]
     end
 
     VIP --> GW1E
@@ -36,8 +36,8 @@ graph LR
     GW2E --- GW2S
     GW1S --> Router
     GW2S --> Router
-    Router --> MicroVM1
-    Router --> MicroVM2
+    Router --> Sandbox1
+    Router --> Sandbox2
 ```
 
 ### Subnet Specifications
@@ -46,7 +46,7 @@ graph LR
 |---|---|---|---|---|
 | `felcloud-edge` | `10.20.20.0/24` | Public ingress and edge gateway communication | `10.20.20.1` | `gw1` (`10.20.20.82`), `gw2` (`10.20.20.190`), VRRP VIP (`10.20.20.246`), Bastion edge port |
 | `felcloud-mgmt` | `10.20.10.0/24` | Control plane management and SSH automation | `10.20.10.1` | `gw1` (`10.20.10.24`), `gw2` (`10.20.10.164`), Bastion mgmt port, Control Plane host |
-| `felcloud-sandbox` | `10.20.30.0/24` | Tenant student microVM instances | `10.20.30.1` | `gw1` (`10.20.30.86`), `gw2` (`10.20.30.224`), Tenant MicroVM ports (`10.20.30.10` - `10.20.30.250`) |
+| `felcloud-sandbox` | `10.20.30.0/24` | Tenant sandbox instances | `10.20.30.1` | `gw1` (`10.20.30.86`), `gw2` (`10.20.30.224`), sandbox ports (`10.20.30.10` - `10.20.30.250`) |
 
 ## 2. Ingress & Egress Routing Flows
 
@@ -85,7 +85,7 @@ Security policies are enforced at the OpenStack Neutron layer using security gro
 - **Inter-Sandbox Isolation:** Traffic between individual sandbox instances on the same subnet is blocked; sandboxes cannot inspect or communicate with neighboring sandboxes.
 - **Egress:** Restricted to necessary response traffic back to the gateways.
 
-## 4. OpenStack Neutron & Designate Integration
+## 4. OpenStack Neutron and DNS
 
-- **Neutron Port Binding:** When a sandbox is provisioned, the control plane allocates a fixed IP from the SQLite IPAM pool, creates an OpenStack Neutron port bound to that specific IP on the `felcloud-sandbox` network, and attaches it to the Nova microVM.
-- **Designate DNS Recordsets:** OpenStack Designate maintains the DNS zone (`example.com.`). A wildcard A-record (`*.sandbox.example.com.`) points directly to the edge gateway VIP. Individual sandbox names do not require distinct DNS records unless custom domain bindings are registered.
+- **Neutron Port Binding:** When a sandbox is provisioned, the control plane allocates a fixed IP from the SQLite IPAM pool, creates an OpenStack Neutron port bound to that specific IP on the `felcloud-sandbox` network, and attaches it to the Nova server.
+- **DNS:** a wildcard record (`*.sandbox.example.com.`) points at the floating IP of the gateway VIP, so individual sandboxes need no DNS records; custom domains need their own record pointing at the same address. The control plane does not manage DNS. [`scripts/designate-dns-sync.sh`](../scripts/designate-dns-sync.sh) can create the wildcard record in OpenStack Designate.

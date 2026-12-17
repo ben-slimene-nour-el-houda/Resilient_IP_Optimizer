@@ -24,7 +24,7 @@ FORBIDDEN_PHRASES = [
 
 def check_forbidden_phrases():
     errors = []
-    files_to_check = [ROOT / "README.md", ROOT / "bench" / "README.md"] + list(DOCS_DIR.glob("*.md"))
+    files_to_check = [ROOT / "README.md", ROOT / "bench" / "README.md", ROOT / "bench" / "results" / "README.md"] + list(DOCS_DIR.glob("*.md"))
     for file_path in files_to_check:
         if not file_path.is_file():
             continue

@@ -1,49 +1,55 @@
 # Traffic Routing & Proxy Architecture
 
-FelCloud relies on HAProxy 2.8 deployed on each edge gateway to handle ingress traffic distribution, tenant route isolation, TLS termination, and rate limiting.
+Each edge gateway runs HAProxy (the distribution package installed by the `haproxy` Ansible role). HAProxy terminates client connections on the VIP, routes them to sandboxes by `Host` header, terminates TLS and applies rate limiting. The control plane generates the complete `haproxy.cfg` from its database (`controlplane/gateway_sync.go`) and deploys the same configuration to both gateways.
 
 ## 1. Dynamic Host-Header Routing
 
-Ingress requests to the gateway VIP arrive on port 80 (HTTP) or port 443 (HTTPS). HAProxy inspects the HTTP `Host` header and routes the connection to the corresponding tenant backend.
+Requests reach the VIP on port 80 (HTTP) or 443 (HTTPS). HAProxy matches the `Host` header against one ACL per sandbox (`<name>.<ROUTING_DOMAIN>`, plus the custom domain if one is bound) and forwards to that sandbox's backend on port 80. Unknown hosts go to `default_maintenance`, which returns a `503` page that refreshes every 5 seconds.
 
-### Routing Rules Example (`haproxy.cfg`)
+### Generated configuration (excerpt)
+
 ```haproxy
-frontend http_front
-    bind 10.20.20.246:80
-    mode http
+frontend health_check
+    bind 127.0.0.1:9000
+    monitor-uri /healthz                     # used by the Keepalived health script
 
-    # Sticky table for rate limiting (100 requests per 10s window)
-    stick-table type ip size 100k expire 10s store http_req_rate(10s)
+frontend http_front
+    bind *:80
+    mode http
+    http-response set-header X-Gateway-ID gw1
+    # Per-client rate limiting: more than 100 requests in 10 s returns 429
+    stick-table type ip size 100k expire 1m store http_req_rate(10s)
     http-request track-sc0 src
     http-request deny deny_status 429 if { sc_http_req_rate(0) gt 100 }
-
-    # Route matching by host header
-    acl is_team1 hdr(host) -i team1.sandbox.example.com
-    acl is_team2 hdr(host) -i team2.sandbox.example.com
-    acl is_custom_demo hdr(host) -i demo.sandbox.example.com
-
-    use_backend team1_backend if is_team1
-    use_backend team2_backend if is_team2
-    use_backend team1_backend if is_custom_demo
+    acl is_team-alpha hdr(host) -i team-alpha.sandbox.example.com
+    acl is_team-alpha_custom hdr(host) -i app.alpha.sandbox.example.com
+    use_backend team-alpha_backend if is_team-alpha || is_team-alpha_custom
     default_backend default_maintenance
 
-backend team1_backend
+frontend https_front
+    bind *:443 ssl crt /etc/haproxy/certs/felcloud-gateway.pem alpn h2,http/1.1
+    # same rate limit and ACLs as http_front
+
+backend team-alpha_backend
     mode http
-    server srv1 10.20.30.42:80 check inter 2s fall 3 rise 2
+    balance roundrobin
+    server team-alpha_srv 10.20.30.2:80 check inter 2000 rise 2 fall 3
 
 backend default_maintenance
     mode http
-    errorfile 503 /etc/haproxy/errors/503.http
+    http-request return status 503 content-type "text/html" lf-string "..."
 ```
 
-## 2. Transactional Deployment & Zero-Downtime Reload
+The `X-Gateway-ID` header tells clients and the failover measurement which gateway answered.
 
-Route updates occur dynamically without interrupting existing connections. The control plane implements transactional deployment via the HAProxy Data Plane API:
+## 2. Deployment and reload
 
-1. **Transaction Initialization:** The control plane begins a new transaction via `POST /v2/services/haproxy/transactions`.
-2. **Atomic Modification:** Backends, servers, and frontend ACL rules are added or removed within the isolated transaction buffer.
-3. **Validation & Commit:** The control plane commits the transaction via `PUT /v2/services/haproxy/transactions/{id}`. The Data Plane API validates syntax against the live HAProxy binary before applying the changes.
-4. **Seamless Reload:** HAProxy performs hitless reload using socket transfer (`-x /run/haproxy/admin.sock`), ensuring zero dropped requests during process handoff.
+Every change (new sandbox, teardown, custom domain, manual sync) renders a new configuration generation and deploys it to the **standby gateway first, then the active one**:
+
+1. **Data Plane API (default).** For each gateway, the control plane reads the current configuration version, posts the complete configuration with `only_validate=true`, and, if HAProxy accepts it, posts it again to apply it (`POST /v3/services/haproxy/configuration/raw`). A version conflict is retried once.
+2. **Ansible fallback.** If the Data Plane API fails, or `GATEWAY_DEPLOY_METHOD=ansible` is set, `ansible/haproxy-transaction.yml` stages the candidate file, validates it with `haproxy -c`, backs up the current file, swaps it in and reloads HAProxy, standby first.
+
+HAProxy reloads by starting a new process that takes over the listening sockets from the old one (`expose-fd listeners` on the admin socket), so established connections are not cut. In the T6 benchmark, configuration syncs met the zero-dropped-requests target.
 
 ## 3. Automated Configuration Rollback
 
@@ -71,8 +77,7 @@ To protect tenant sandboxes from denial-of-service attempts and abusive traffic 
 - If an IP exceeds 100 requests per 10-second sliding window, HAProxy immediately rejects subsequent requests with HTTP `429 Too Many Requests`.
 - Verified in benchmark and operator tests using [`scripts/burst-rate-limit.sh`](../scripts/burst-rate-limit.sh).
 
-## 5. Automated TLS Termination & Custom Domains
+## 5. TLS Termination & Custom Domains
 
-- **Wildcard TLS 1.3:** Incoming HTTPS connections terminate at HAProxy using a wildcard certificate covering `*.sandbox.example.com`.
-- **SNI Certificate Multiplexing:** HAProxy supports multiple certificates within the `/etc/haproxy/certs/` bundle directory.
-- **Custom Domain Binding:** Operators or tenants can bind custom external FQDNs (e.g. `demo.example.com`) to an active sandbox via `POST /api/sandboxes/custom-domain`. The control plane maps the custom SNI/Host header to the tenant's private backend IP.
+- **Certificate.** HTTPS terminates on the gateways with `/etc/haproxy/certs/felcloud-gateway.pem`. The `haproxy` role creates a self-signed certificate if none exists; [`scripts/setup-ssl.sh`](../scripts/setup-ssl.sh) obtains a wildcard certificate for the routing domain with a DNS challenge, and [`scripts/renew-ssl.sh`](../scripts/renew-ssl.sh) renews and reloads it. HTTP/2 is offered through ALPN.
+- **Custom domains.** `POST /api/sandboxes/custom-domain` binds an extra hostname to an active sandbox. The control plane validates the FQDN, adds a `Host` ACL for it on both frontends and redeploys the configuration. The domain's DNS record must point at the VIP's public address, and HTTPS for it needs a certificate that covers it.

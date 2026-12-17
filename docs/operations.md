@@ -36,10 +36,11 @@ docker compose down -v
 The SQLite database is stored on the named volume `felcloud-data` at `/data/ipam.db`.
 
 **Online Backup:**
-Because SQLite operates in WAL mode, backups can be safely taken while the container is actively serving traffic:
+The runtime image contains no `sqlite3` CLI. Use SQLite's online backup API from a throwaway Python container that mounts the same volume; in WAL mode this is safe while the control plane is running:
 ```bash
-docker compose exec -T controlplane sqlite3 /data/ipam.db ".backup '/tmp/backup.db'"
-docker cp felcloud-controlplane:/tmp/backup.db ./ipam.db.backup-$(date +%Y%m%d%H%M%S)
+docker run --rm -v felcloud-data:/data -v "$(pwd)":/backup python:3.12-slim \
+  python -c "import sqlite3; s=sqlite3.connect('/data/ipam.db'); d=sqlite3.connect('/backup/ipam.db.backup'); s.backup(d); d.close()"
+mv ipam.db.backup ipam.db.backup-$(date +%Y%m%d%H%M%S)
 ```
 
 **Restoration:**

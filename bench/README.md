@@ -1,6 +1,6 @@
 # FelCloud Benchmark & Verification Suite
 
-This directory contains the automated benchmark and validation suite used to evaluate FelCloud against all challenge specifications.
+This directory contains the benchmark harness that measures FelCloud on a live deployment: provisioning latency, concurrency, gateway failover, address recycling, lease expiry, configuration reload and rollback, and tenant isolation. Every scenario refuses to run unless its safety gates are configured, only touches resources named `bench-*`, and writes raw data, a JSON summary and a chart.
 
 ## Running Benchmarks via Docker (Recommended)
 
@@ -22,22 +22,24 @@ Results, summaries, and charts are mapped directly to your host at `./bench/resu
 
 ## Suite Overview
 
-The benchmark framework is written in Python 3 using `pytest`, `httpx`, and `matplotlib`:
+The harness is written in Python 3 with `httpx`, `aiohttp` and `matplotlib` (`pytest` for its unit tests):
 - **Fail-Closed Safety Gates:** Every test validates cloud preflight conditions (safety prefixes, quota headroom, gateway accessibility) before executing actions.
 - **Strict Evidence Collection:** Every test writes structured raw execution logs (`bench/results/raw/<test_id>.csv`), machine-readable summaries (`<test_id>_summary.json`), and visual charts (`bench/results/charts/<test_id>.png`).
 - Published canonical runs are cataloged in [`bench/results/README.md`](results/README.md).
 
 ## Benchmark Test Matrix (T1–T7)
 
-| Test ID | Scenario | Target vs Measured Empirical Reality | Key Metric & Methodology |
-|---|---|---|---|
-| **T1** | MicroVM Provisioning Latency | Target: p95 < 60 s<br>**Measured:** 90.0% success (27/30), p50: 217.1 s, p95: 234.4 s ([`133258Z`](results/raw/t1_provisioning_20261018T133258Z_summary.json)); 100% (1/1) smoke in 178.1 s ([`175400Z`](results/raw/t1_provisioning_20261018T175400Z_summary.json)) | End-to-end duration from HTTP POST creation request to first HTTP 200 via HAProxy VIP. Latency is dominated by guest OS cloud-init package installation (~145 s) and gateway dual-sync (~51 s); 3 failures experienced gateway reload context timeouts under rapid sequential testing. |
-| **T2** | Concurrent Provisioning Stress | Target: 100% success at 10+ concurrency<br>**Measured:** 100% success (33/33 total across 3, 5, 10, 15 concurrency tiers; p50: 214.2 s, p95: 247.9 s; 0 IP collisions; [`201509Z`](results/raw/t2_concurrent_20261018T201509Z_summary.json)) | Evaluates burst concurrent allocations, verifying serialized SQLite immediate locking prevents race conditions and duplicate IP allocation. |
-| **T3** | Gateway Failover & Resilience | Target: failover < 3 s<br>**Measured:** Bastion VIP failover in 1.36 s ([`145556Z`](results/raw/t3_failover_20261019T145556Z_summary.json)) and 1.13 s ([`174949Z`](results/raw/t3_failover_20261019T174949Z_summary.json)); HAProxy stop detection took 5.56–6.45 s due to deployed interval | Keepalived VRRP failover measurement during primary gateway degradation or process termination. Known positive-weight configuration defect documented and resolved. |
-| **T4** | IP Recycling & Reallocation | Target: reallocation < 5 s<br>**Measured:** 100% clean teardown & immediate reallocation (p50: 1.87 s, p95: 2.12 s; [`214746Z`](results/raw/t4_ip_recycling_20261018T214746Z_summary.json)) | Measures rapid sandbox teardown and immediate IP reallocation, ensuring stale ARP and routing entries clear cleanly without collisions. |
-| **T5** | Lease Expiry & Autonomous Teardown | Target: Complete automated teardown<br>**Measured:** 100% clean teardown on active/expiring leases ([`123746Z`](results/raw/t5_lease_expiry_20261019T123746Z_summary.json)); 3 leftover rows in `TEARDOWN_FAILED` fixed by reaper retry | Verifies the background reaper sweeps expired leases, removes OpenStack ports, and cleans up HAProxy maps. |
-| **T6** | Gateway Reload & Atomic Rollback | Target: 0 dropped requests; rollback < 1 s<br>**Measured:** 0 dropped requests during syncs (`zero_sync_prober_drops: true`); total rollback took 9.4–12.6 s because 5s health soak window is included ([`142508Z`](results/raw/t6_reload_rollback_20261019T142508Z_summary.json)) | Evaluates zero-downtime HAProxy reload via Data Plane API and verifies atomic configuration rollback. Metric separated into commit duration and post-rollback health soak window. |
-| **T7** | Multi-Tenant Network Isolation | Target: 0 forbidden connections<br>**Measured:** Inter-sandbox lateral movement blocked (team1, team2, sandbox_b); SSH port 22 defect on gateway sandbox NIC identified ([`133840Z`](results/raw/t7_isolation_20261019T133840Z_summary.json)) and resolved | Probes network isolation boundaries between tenant sandboxes. Host SSH daemon restricted to management network. |
+Results of the committed runs (October 2026, two gateways, OpenStack). The verdict is the harness's own, against the target shown.
+
+| Test | Scenario | Target | Measured | Verdict |
+|---|---|---|---|---|
+| **T1** | Provisioning latency | p95 < 60 s | 27/30 succeeded; first HTTP 200 p50 217.1 s, p95 228.9 s. Stage p50: Nova server 19.9 s, guest boot until the health probe passes 145.2 s, gateway sync 51.0 s. 3 failures: gateway sync deadline ([`133258Z`](results/raw/t1_provisioning_20261018T133258Z_summary.json)). Smoke run: 1/1 in 178.1 s ([`175400Z`](results/raw/t1_provisioning_20261018T175400Z_summary.json)). | Target not met |
+| **T2** | Concurrent provisioning | 100 % success at 10+ concurrent | `MAX_CONCURRENT_PROVISIONS=15`: 10/10 and 15/15, p50 204.5 s and 243.4 s ([`211200Z`](results/raw/t2_concurrent_20261018T211200Z_summary.json)). Lower limit: 3/3, 4/5, 8/10, 8/15 ([`201509Z`](results/raw/t2_concurrent_20261018T201509Z_summary.json)). No duplicate address in IPAM or Neutron in any burst; pool exhaustion on an isolated database copy refused allocation once the pool was full and released every lease. | Met with `MAX_CONCURRENT_PROVISIONS=15` |
+| **T3** | Gateway failover | < 3 s | Keepalived stopped: 1.13 s WAN / 1.25 s bastion ([`174949Z`](results/raw/t3_failover_20261019T174949Z_summary.json)); 1.36 s bastion but 22.4 s WAN ([`145556Z`](results/raw/t3_failover_20261019T145556Z_summary.json)). HAProxy stopped: 5.6–6.5 s, or no failover with the positive check weight used in the earlier run. | Failed (HAProxy-only case) |
+| **T4** | IP recycling | Released address free again < 5 s (short quarantine) | Short phase: 20/20 back in the free pool after p50 2.2 s, never reused by the same sandbox ([`215336Z`](results/raw/t4_ip_recycling_20261018T215336Z_summary.json)). Default phase held addresses for the configured 60 s. | Met (short phase) |
+| **T5** | Lease expiry and teardown | All expired sandboxes torn down and reclaimed | 5/5 expired sandboxes torn down by the reaper 52–93 s after expiry; the harness saw quarantine and reclaim for 2 of them; 3 rows from earlier runs were stuck in `TEARDOWN_FAILED` ([`123746Z`](results/raw/t5_lease_expiry_20261019T123746Z_summary.json)). | Failed |
+| **T6** | Reload and rollback | 0 dropped requests; rollback < 1 s | Syncs met the zero-drops target; invalid configurations rejected before commit; rollbacks took 9.4 s ([`142508Z`](results/raw/t6_reload_rollback_20261019T142508Z_summary.json)) and 12.6 s p50 ([`142804Z`](results/raw/t6_reload_rollback_20261019T142804Z_summary.json)), including a 5 s health window. | Failed (rollback time) |
+| **T7** | Tenant isolation | 0 forbidden connections | Sandbox-to-sandbox and sandbox-to-management blocked; SSH (22) on both gateways reachable from the sandbox network: 2 of 24 probes ([`133840Z`](results/raw/t7_isolation_20261019T133840Z_summary.json)). `sshd` has since been bound to the management address; not yet re-measured. | Failed |
 
 ---
 
