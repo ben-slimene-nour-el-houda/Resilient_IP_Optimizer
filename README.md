@@ -1,6 +1,6 @@
 <div align="center">
 
-# FelCloud
+# The Resilient IP Optimizer
 
 **Highly available edge gateways, host-based routing and IP address management for OpenStack sandboxes**
 
