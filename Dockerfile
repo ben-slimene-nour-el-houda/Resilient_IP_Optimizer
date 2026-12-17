@@ -85,8 +85,13 @@ RUN apt-get update && \
 
 COPY --chown=10001:10001 ansible/ /app/ansible/
 
+# The root filesystem is read-only at run time (see docker-compose.yml), so
+# Ansible's local state goes to the /tmp tmpfs.
 ENV PROVISIONER=openstack \
     MOCK_GATEWAYS=false \
+    HOME=/tmp \
+    ANSIBLE_LOCAL_TEMP=/tmp/.ansible/tmp \
+    ANSIBLE_SSH_CONTROL_PATH_DIR=/tmp/.ansible/cp \
     ANSIBLE_INVENTORY=/app/ansible/inventory/hosts.yml \
     HAPROXY_TRANSACTION_PLAYBOOK=/app/ansible/haproxy-transaction.yml
 

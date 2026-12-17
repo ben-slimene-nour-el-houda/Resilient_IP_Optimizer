@@ -62,6 +62,9 @@ services:
     volumes:
       - felcloud-data:/data
       - ./secrets:/secrets:ro
+      # SSH key for the gateways, created by ansible/inventory/generate_inventory.py.
+      # Mounted at run time so it is never baked into the image.
+      - ./ansible/.ssh:/app/ansible/.ssh:ro
     read_only: true
     tmpfs:
       - /tmp

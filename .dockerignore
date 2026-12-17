@@ -1,0 +1,23 @@
+# Keep secrets, local state and build output out of the image build context.
+.git
+.env
+.env.*
+!.env.example
+secrets/
+ansible/.ssh/
+ansible/.vault_pass
+.vault_pass
+ansible/group_vars/gateways/vault.yml
+**/*.pem
+**/*.key
+**/node_modules
+dashboard/dist
+dashboard/coverage
+**/__pycache__
+**/*.pyc
+**/.venv
+**/*.db
+**/*.db-*
+**/*.log
+**/.pulumi
+controlplane/felcloud-controlplane

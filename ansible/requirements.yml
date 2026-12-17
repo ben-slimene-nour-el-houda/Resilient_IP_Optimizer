@@ -1,0 +1,6 @@
+---
+# Ansible collections used by the gateway roles.
+# Install with: ansible-galaxy collection install -r ansible/requirements.yml
+collections:
+  - name: ansible.posix
+    version: "1.6.2"
